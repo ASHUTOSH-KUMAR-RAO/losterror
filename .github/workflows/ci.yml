@@ -114,12 +114,45 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/clean/bin/python" dist/*.whl
           "$RUNNER_TEMP/clean/bin/losterror" --version
 
+  # The one required check. It passes only on proof that every job passed.
   ci-ok:
     if: always()
     needs: [changes, quality, test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read # to list the jobs of this run
     steps:
-      - name: Fail if any needed job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - name: Require every job to have passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          QUALITY: ${{ needs.quality.result }}
+          TEST: ${{ needs.test.result }}
+          BUILD: ${{ needs.build.result }}
+        # test and build may be skipped only for a docs-only change. The job
+        # list is checked too: a matrix job that never got a runner is
+        # "cancelled" there while needs.test.result still says success.
+        run: |
+          echo "docs-only if code=false: code=$CODE"
+          echo "needs: changes=$CHANGES quality=$QUALITY test=$TEST build=$BUILD"
+          ok=true
+          [[ $CHANGES == success && $QUALITY == success ]] || ok=false
+          for result in "$TEST" "$BUILD"; do
+            [[ $result == success || ($result == skipped && $CODE == false) ]] || ok=false
+          done
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          bad=$(gh api "$jobs" --jq '[.jobs[] | select(.name != "ci-ok")]
+            | if length < 4 then "only \(length) jobs listed" else
+                .[]
+                | select(.conclusion != "success"
+                    and (.conclusion != "skipped" or env.CODE != "false"))
+                | "\(.name): \(.conclusion // .status)"
+              end')
+          if [[ -n $bad ]]; then
+            echo "Jobs that did not pass:"
+            echo "$bad"
+            ok=false
+          fi
+          [[ $ok == true ]]
