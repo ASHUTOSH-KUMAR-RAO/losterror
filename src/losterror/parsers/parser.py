@@ -29,7 +29,7 @@ _GRAMMARS = {
     Language.JSX: _TSX,
 }
 # Must be at least 4, the longest UTF-8 character.
-_CHUNK_BYTES = 64 * 1024
+_CHUNK_BYTES = 4096  # Node.text reads through the same callback
 # Codecs that decode in quadratic time, so a small file could stall a scan.
 _SLOW_CODECS = frozenset({"idna", "punycode"})
 

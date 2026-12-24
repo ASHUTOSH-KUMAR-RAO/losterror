@@ -63,6 +63,8 @@ def test_single_file_root_reads_config_beside_it(tmp_path: Path) -> None:
         ("parse_timeout_seconds = -1", "parse_timeout_seconds"),
         ("parse_timeout_seconds = inf", "parse_timeout_seconds"),
         ("parse_timeout_seconds = nan", "parse_timeout_seconds"),
+        ("parse_timeout_seconds = 1" + "0" * 400, "parse_timeout_seconds"),
+        ("max_file_size = 1" + "0" * 30, "max_file_size"),
     ],
 )
 def test_bad_value_names_file_and_key(tmp_path: Path, text: str, key: str) -> None:

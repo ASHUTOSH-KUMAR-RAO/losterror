@@ -48,7 +48,9 @@ def discover(root: Path, config: Config) -> Discovery:
 
     Ignored paths are left out of the result. Every other file that will not be
     analyzed is listed in ``skipped`` with the reason. A single file given as
-    the root is taken as asked for: ignore rules do not apply to it.
+    the root is taken as asked for: ignore rules do not apply to it. A link to
+    a directory given as the root is followed; no link below it is.
+    ``.gitignore`` files above the root are not read.
     """
     files: list[SourceFile] = []
     skipped: list[SkippedFile] = []

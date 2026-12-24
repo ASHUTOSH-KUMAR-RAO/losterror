@@ -1,6 +1,5 @@
 """Configuration, read from ``losterror.toml`` or ``pyproject.toml``."""
 
-import math
 import re
 import tomllib
 from dataclasses import dataclass, fields
@@ -10,6 +9,9 @@ from typing import Any
 from pathspec import GitIgnoreSpec
 
 _MAX_CONFIG_BYTES = 1024 * 1024
+# The config comes from the scanned project, so its limits have limits.
+_MAX_FILE_SIZE_LIMIT = 100 * 1024 * 1024
+_MAX_TIMEOUT_SECONDS = 3600
 
 
 class ConfigError(Exception):
@@ -81,11 +83,11 @@ def _build(table: dict[str, Any], name: str, prefix: str) -> Config:
 
     # type() rather than isinstance(): TOML booleans must not pass as numbers.
     size = table.get("max_file_size", default.max_file_size)
-    if type(size) is not int or size <= 0:
-        raise fail("max_file_size", "a positive integer (bytes)")
+    if type(size) is not int or not 0 < size <= _MAX_FILE_SIZE_LIMIT:
+        raise fail("max_file_size", "a number of bytes from 1 to 104857600")
 
     timeout = table.get("parse_timeout_seconds", default.parse_timeout_seconds)
-    if type(timeout) not in (int, float) or not 0 < timeout < math.inf:
-        raise fail("parse_timeout_seconds", "a positive number")
+    if type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIMEOUT_SECONDS:
+        raise fail("parse_timeout_seconds", "a number above 0 and at most 3600")
 
     return Config(tuple(exclude), size, timeout)
