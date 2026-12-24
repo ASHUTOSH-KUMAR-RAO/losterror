@@ -1,0 +1,91 @@
+"""Configuration, read from ``losterror.toml`` or ``pyproject.toml``."""
+
+import math
+import re
+import tomllib
+from dataclasses import dataclass, fields
+from pathlib import Path
+from typing import Any
+
+from pathspec import GitIgnoreSpec
+
+_MAX_CONFIG_BYTES = 1024 * 1024
+
+
+class ConfigError(Exception):
+    """The configuration cannot be used. The message names the file."""
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    exclude: tuple[str, ...] = ()
+    max_file_size: int = 1024 * 1024
+    parse_timeout_seconds: float = 5
+
+
+def load_config(root: Path) -> Config:
+    """Load the configuration for a scan root (a directory or a single file).
+
+    ``losterror.toml`` wins over ``[tool.losterror]`` in ``pyproject.toml``.
+    """
+    directory = root if root.is_dir() else root.parent
+    data = _read_toml(directory, "losterror.toml")
+    if data is not None:
+        return _build(data, "losterror.toml", "")
+
+    data = _read_toml(directory, "pyproject.toml")
+    tool = (data or {}).get("tool")
+    if not isinstance(tool, dict) or "losterror" not in tool:
+        return Config()
+    table = tool["losterror"]
+    if not isinstance(table, dict):
+        raise ConfigError("pyproject.toml: tool.losterror must be a table")
+    return _build(table, "pyproject.toml", "tool.losterror.")
+
+
+def _read_toml(directory: Path, name: str) -> dict[str, Any] | None:
+    path = directory / name
+    try:
+        if not path.is_symlink() and not path.exists():
+            return None
+        if not path.resolve().is_relative_to(directory.resolve()):
+            raise ConfigError(f"{name}: is a symlink to outside the scan root")
+        if not path.is_file():
+            raise ConfigError(f"{name}: is not a regular file")
+        with path.open("rb") as file:
+            raw = file.read(_MAX_CONFIG_BYTES + 1)
+        if len(raw) > _MAX_CONFIG_BYTES:
+            raise ConfigError(f"{name}: is larger than 1 MiB")
+        return tomllib.loads(raw.decode("utf-8-sig"))
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, RecursionError) as error:
+        raise ConfigError(f"{name}: {error}") from error
+
+
+def _build(table: dict[str, Any], name: str, prefix: str) -> Config:
+    known = {field.name for field in fields(Config)}
+    for key in table:
+        if key not in known:
+            raise ConfigError(f"{name}: unknown key '{prefix}{key}'")
+
+    def fail(key: str, expected: str) -> ConfigError:
+        return ConfigError(f"{name}: '{prefix}{key}' must be {expected}")
+
+    default = Config()
+    exclude = table.get("exclude", list(default.exclude))
+    if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
+        raise fail("exclude", "a list of strings")
+    try:
+        GitIgnoreSpec.from_lines(exclude)
+    except (ValueError, re.error) as error:
+        raise fail("exclude", f"gitignore-style patterns ({error})") from error
+
+    # type() rather than isinstance(): TOML booleans must not pass as numbers.
+    size = table.get("max_file_size", default.max_file_size)
+    if type(size) is not int or size <= 0:
+        raise fail("max_file_size", "a positive integer (bytes)")
+
+    timeout = table.get("parse_timeout_seconds", default.parse_timeout_seconds)
+    if type(timeout) not in (int, float) or not 0 < timeout < math.inf:
+        raise fail("parse_timeout_seconds", "a positive number")
+
+    return Config(tuple(exclude), size, timeout)
