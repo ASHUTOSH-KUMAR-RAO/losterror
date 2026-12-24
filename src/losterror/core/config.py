@@ -12,6 +12,8 @@ _MAX_CONFIG_BYTES = 1024 * 1024
 # The config comes from the scanned project, so its limits have limits.
 _MAX_FILE_SIZE_LIMIT = 100 * 1024 * 1024
 _MAX_TIMEOUT_SECONDS = 3600
+# "[[:alpha:]]" and the like: pathspec compiles them to a wrong regex.
+_POSIX_CLASS = re.compile(r"\[[!^]?\]?[^\]]*\[:[a-z]+:\]")
 
 
 class ConfigError(Exception):
@@ -23,6 +25,11 @@ class Config:
     exclude: tuple[str, ...] = ()
     max_file_size: int = 1024 * 1024
     parse_timeout_seconds: float = 5
+
+
+def is_unsupported_pattern(pattern: str) -> bool:
+    """Whether a gitignore-style pattern uses a POSIX character class."""
+    return not pattern.startswith("#") and _POSIX_CLASS.search(pattern) is not None
 
 
 def load_config(root: Path) -> Config:
@@ -76,6 +83,9 @@ def _build(table: dict[str, Any], name: str, prefix: str) -> Config:
     exclude = table.get("exclude", list(default.exclude))
     if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
         raise fail("exclude", "a list of strings")
+    for pattern in exclude:
+        if is_unsupported_pattern(pattern):
+            raise fail("exclude", f"free of POSIX classes, unsupported: {pattern}")
     try:
         GitIgnoreSpec.from_lines(exclude)
     except (ValueError, re.error) as error:

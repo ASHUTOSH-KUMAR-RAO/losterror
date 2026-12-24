@@ -57,7 +57,7 @@ class ParsedFile:
         )
 
     def _position(self, offset: int, point: Point) -> tuple[int, int]:
-        # ponytail: decodes the line up to the node on every call, which adds up
+        # Decodes the line up to the node on every call, which adds up
         # on minified files. Cache per-line offsets if profiling shows it.
         before = self.text[offset - point.column : offset]
         return point.row + 1, len(before.decode("utf-8", errors="replace")) + 1

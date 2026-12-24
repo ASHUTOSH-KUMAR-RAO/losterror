@@ -10,7 +10,7 @@ from pathlib import Path
 from pathspec import GitIgnoreSpec
 from pathspec.pattern import RegexPattern
 
-from losterror.core.config import Config
+from losterror.core.config import Config, is_unsupported_pattern
 from losterror.core.models import Language, SkippedFile, SkipReason, SourceFile
 
 _LANGUAGES = {
@@ -50,7 +50,9 @@ def discover(root: Path, config: Config) -> Discovery:
     analyzed is listed in ``skipped`` with the reason. A single file given as
     the root is taken as asked for: ignore rules do not apply to it. A link to
     a directory given as the root is followed; no link below it is.
-    ``.gitignore`` files above the root are not read.
+    ``.gitignore`` files above the root are not read. Patterns with a POSIX
+    class such as ``[[:alpha:]]`` are unsupported: a ``.gitignore`` line that
+    has one is dropped without a warning.
     """
     files: list[SourceFile] = []
     skipped: list[SkippedFile] = []
@@ -207,9 +209,11 @@ def _read_gitignore(
 
 
 def _valid_patterns(lines: Sequence[str]) -> list[str]:
-    """Drop the lines pathspec cannot compile; git ignores bad patterns too."""
+    """Drop the lines pathspec cannot compile, or would compile wrongly."""
     valid = []
     for line in (line.removesuffix("\r") for line in lines):
+        if is_unsupported_pattern(line):
+            continue
         try:
             GitIgnoreSpec.from_lines([line])
         except (ValueError, re.error):

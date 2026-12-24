@@ -152,6 +152,16 @@ def test_bad_gitignore_lines_are_ignored(tmp_path: Path) -> None:
     assert paths(tmp_path) == ["y.py"]
 
 
+@pytest.mark.parametrize(
+    "pattern", ["[[:alpha:]].py", "[![:digit:]].py", "[a[:punct:]].py"]
+)
+def test_posix_class_lines_are_dropped_quietly(tmp_path: Path, pattern: str) -> None:
+    # Warnings are errors under pytest, so this also checks that none is raised.
+    make(tmp_path, {".gitignore": f"{pattern}\nb.py\n", "a.py": "", "b.py": ""})
+
+    assert paths(tmp_path) == ["a.py"]
+
+
 def test_config_exclude_applies_on_top_of_gitignore(tmp_path: Path) -> None:
     make(
         tmp_path,

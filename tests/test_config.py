@@ -54,6 +54,8 @@ def test_single_file_root_reads_config_beside_it(tmp_path: Path) -> None:
         ("exclude = [1]", "exclude"),
         ('exclude = ["!"]', "exclude"),
         ('exclude = ["[z-a]"]', "exclude"),
+        ('exclude = ["[[:alpha:]].py"]', "exclude"),
+        ('exclude = ["ok", "!a/x[![:digit:][:space:]]"]', "exclude"),
         ('max_file_size = "1"', "max_file_size"),
         ("max_file_size = 1.5", "max_file_size"),
         ("max_file_size = true", "max_file_size"),
