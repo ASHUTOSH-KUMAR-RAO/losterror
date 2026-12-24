@@ -10,22 +10,39 @@ or partial answer as if nothing went wrong.
 
 ## Status
 
-**Early development.** LostError does not analyze any code yet. The only working
-commands are `losterror --version` and `losterror --help`. It is not published
-to PyPI.
+**Early development.** `losterror scan` works, with one rule for Python. It is
+not published to PyPI.
 
-The library underneath can load a config, find Python, TypeScript and JavaScript
-files and parse them into syntax trees. No command uses it yet, and nothing
-looks for problems in those trees.
+```sh
+uv run losterror scan path/to/project
+```
+
+```
+app/chat.py:14: LE001 OpenAI/Anthropic error is swallowed in a stream; the client is not told
+
+1 finding. Scanned 12 Python files, skipped 0.
+```
+
+| Rule | Finds |
+| ---- | ----- |
+| [LE001](docs/rules/LE001.md) | An OpenAI or Anthropic error swallowed inside a FastAPI stream |
+
+Exit codes: `0` no findings, `1` findings, `2` the scan could not run.
+
+LostError only parses your code. It never runs or imports it, and makes no
+network calls.
+
+The rule reports only what it can prove from a single file, so a clean result
+does not mean there are no silent failures. See
+[what it does not find yet](docs/rules/LE001.md#not-found-yet). Files that
+cannot be parsed are listed as skipped and do not change the exit code.
 
 ## Planned
 
 None of this exists yet:
 
-- `losterror scan .`, a static analyzer that finds errors which are caught,
-  dropped or truncated before the user sees them
-- Support for FastAPI backends and React/Next.js frontends using the OpenAI and
-  Anthropic SDKs
+- More rules, including truncated responses
+- Support for React/Next.js frontends
 - A GitHub Action
 
 ## Development
