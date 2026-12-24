@@ -14,6 +14,10 @@ or partial answer as if nothing went wrong.
 commands are `losterror --version` and `losterror --help`. It is not published
 to PyPI.
 
+The library underneath can load a config, find Python, TypeScript and JavaScript
+files and parse them into syntax trees. No command uses it yet, and nothing
+looks for problems in those trees.
+
 ## Planned
 
 None of this exists yet:
