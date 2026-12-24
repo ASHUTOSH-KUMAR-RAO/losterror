@@ -1,0 +1,100 @@
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[project]
+name = "losterror"
+version = "0.1.0"
+description = "Find the LLM errors your users never see."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ashutosh Kumar Rao" }]
+requires-python = ">=3.11"
+keywords = ["static-analysis", "llm", "error-handling", "fastapi", "react"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = ["typer>=0.29.5"]
+
+[project.urls]
+Repository = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror"
+Issues = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror/issues"
+
+[project.scripts]
+losterror = "losterror.cli.main:app"
+
+# "test" is separate so CI test jobs skip the lint and type-check tools.
+[dependency-groups]
+test = ["pytest>=9.2.0", "pytest-cov>=7.1.0"]
+dev = [
+  { include-group = "test" },
+  "import-linter>=2.18",
+  "mypy>=2.5.0",
+  "pre-commit>=4.7.0",
+  "ruff>=0.17.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/losterror"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # pytest uses assert
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = [
+  "--strict-config",
+  "--strict-markers",
+  "--cov=losterror",
+  "--cov-report=term-missing",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.importlinter]
+root_package = "losterror"
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture"
+type = "layers"
+layers = [
+  "losterror.cli",
+  "losterror.engine",
+  "losterror.extractors | losterror.rules | losterror.reporters",
+  "losterror.parsers",
+  "losterror.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "Rules and reporters never import parsers"
+type = "forbidden"
+source_modules = ["losterror.rules", "losterror.reporters"]
+forbidden_modules = ["losterror.parsers"]
