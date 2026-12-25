@@ -5,8 +5,7 @@ caught, dropped or truncated so the user never sees them. CLI first, a GitHub
 Action later. Initial target: FastAPI backends and React/Next.js frontends using
 the OpenAI and Anthropic SDKs.
 
-Early development: only `losterror --version` and `--help` work. `losterror
-scan .` is planned. Never add fake or placeholder features.
+See the [README](README.md#status) for current status. Never add fake or placeholder features.
 
 ## Architecture
 
