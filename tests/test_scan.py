@@ -41,7 +41,8 @@ async def generate():
 def findings(tmp_path: Path, code: str) -> list[int]:
     path = tmp_path / "app.py"
     path.write_text(HEADER + textwrap.dedent(code), encoding="utf-8")
-    return [f.location.start_line for f in scan(tmp_path).findings]
+    found = scan(tmp_path).findings
+    return [f.location.start_line for f in found if f.rule == "LE001"]
 
 
 @pytest.mark.parametrize(

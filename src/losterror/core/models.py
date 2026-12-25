@@ -61,11 +61,30 @@ class Location:
 class StreamHandler:
     """A handler of an LLM SDK error inside a stream that feeds the client.
 
-    ``silent`` means it is proven that the client is not told about the error.
+    ``only_logs``: the handler just logs or ignores. ``guards_output``: the
+    ``try`` body yields, or the handler returns. ``may_tell_later``: something
+    that runs afterwards could still reach the client.
     """
 
     location: Location
-    silent: bool
+    only_logs: bool
+    guards_output: bool
+    may_tell_later: bool
+
+
+@dataclass(frozen=True, slots=True)
+class TextStream:
+    """A loop that reads answer text from a stream of an LLM.
+
+    ``reads_stop_reason`` is true if a finish or stop reason is read anywhere in
+    the function around the loop. ``passes_response_on`` is true if something
+    holding that reason is used as a value, such as a whole chunk.
+    """
+
+    location: Location
+    yields_text: bool
+    reads_stop_reason: bool
+    passes_response_on: bool
 
 
 @dataclass(frozen=True, slots=True)
