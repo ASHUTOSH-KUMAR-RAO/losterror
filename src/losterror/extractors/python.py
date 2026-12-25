@@ -9,6 +9,7 @@ from collections.abc import Iterator
 
 from tree_sitter import Node
 
+from losterror.core.deadline import tick
 from losterror.core.models import StreamHandler
 from losterror.parsers import ParsedFile, walk
 
@@ -51,6 +52,16 @@ _BAD_NEWS = re.compile(rb"error|fail", re.IGNORECASE)
 _SCOPES = ("function_definition", "class_definition", "lambda")
 
 
+def might_have_handlers(text: bytes) -> bool:
+    """Whether ``text`` spells all that an LE001 handler is made of."""
+    # A generator, a streaming response around it and an SDK.
+    return (
+        b"yield" in text
+        and (b"StreamingResponse" in text or b"EventSourceResponse" in text)
+        and (b"openai" in text or b"anthropic" in text)
+    )
+
+
 def extract_stream_handlers(parsed: ParsedFile) -> list[StreamHandler]:
     """The LLM error handlers of every client stream in ``parsed``."""
     nodes = list(walk(parsed.tree.root_node))
@@ -67,6 +78,7 @@ def extract_stream_handlers(parsed: ParsedFile) -> list[StreamHandler]:
 
 
 def _text(node: Node | None) -> str:
+    tick()  # nearly every step of a loop over names reads one
     return "" if node is None or node.text is None else node.text.decode()
 
 
@@ -74,6 +86,7 @@ def _own(node: Node) -> Iterator[Node]:
     """Descendants of ``node`` in its own scope: no nested function or class."""
     pending = list(reversed(node.named_children))
     while pending:
+        tick()
         child = pending.pop()
         yield child
         if child.type not in _SCOPES:
@@ -199,6 +212,7 @@ def _assigned(node: Node, name: str) -> Node | None:
     """The value assigned to ``name`` in the function around ``node``."""
     scope = node
     while scope.parent is not None and scope.type != "function_definition":
+        tick()
         scope = scope.parent
     values = [
         child.child_by_field_name("right")
@@ -251,6 +265,7 @@ def _handlers(
 def _unguarded(node: Node) -> Iterator[Node]:
     """Nodes whose errors reach the handlers around ``node``."""
     for child in node.named_children:
+        tick()
         yield child
         if child.type in _SCOPES:
             continue
@@ -304,11 +319,13 @@ def _told_later(statement: Node, returns: bool) -> bool:
     later = [c for c in statement.named_children if c.type == "finally_clause"]
     node = statement
     while node.parent is not None and node.type != "function_definition":
+        tick()
         parent = node.parent
         if not returns:
             sibling = node.next_named_sibling
             if parent.type == "block":
                 while sibling is not None:
+                    tick()
                     later.append(sibling)
                     sibling = sibling.next_named_sibling
             if parent.type in ("for_statement", "while_statement"):

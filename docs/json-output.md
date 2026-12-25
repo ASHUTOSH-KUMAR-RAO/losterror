@@ -24,9 +24,11 @@ the ones you do not know.
 | `findings` | array | Problems, ordered by path and then line |
 | `skipped` | array | Files that were not analyzed |
 
-`summary` holds four integers: `findings`, `ignored` (silenced by a comment;
-rules turned off with `disable` are not counted), `scanned_files` and
-`skipped_files`.
+`summary` holds five integers: `findings`, `ignored` (silenced by a comment;
+rules turned off with `disable` are not counted), `scanned_files`,
+`unparsed_files` and `skipped_files`. `unparsed_files` is the part of
+`scanned_files` whose text holds nothing a rule could match: they were read but
+not parsed, so syntax errors in them are not reported.
 
 ## A finding
 
@@ -65,6 +67,7 @@ Secrets and unprintable characters are also masked and escaped in `path`.
     "findings": 1,
     "ignored": 0,
     "scanned_files": 74,
+    "unparsed_files": 61,
     "skipped_files": 0
   },
   "findings": [

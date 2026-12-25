@@ -235,7 +235,8 @@ def test_bad_disable_is_an_error(tmp_path: Path, value: str) -> None:
 
 def test_json(tmp_path: Path) -> None:
     app_file(tmp_path)
-    (tmp_path / "bad.py").write_text("def (:\n")
+    (tmp_path / "bad.py").write_text("def (:  # delta yield\n")
+    (tmp_path / "plain.py").write_text("x = 1\n")
 
     result = runner.invoke(app, ["scan", str(tmp_path), "--format", "json"])
 
@@ -245,7 +246,8 @@ def test_json(tmp_path: Path) -> None:
     assert document["summary"] == {
         "findings": 1,
         "ignored": 0,
-        "scanned_files": 1,
+        "scanned_files": 2,
+        "unparsed_files": 1,
         "skipped_files": 1,
     }
     assert document["skipped"] == [{"path": "bad.py", "reason": "syntax error"}]

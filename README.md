@@ -28,7 +28,7 @@ If the model hits its token limit, your user gets half an answer that looks comp
 Fix: Check finish_reason or stop_reason and tell the caller it was cut off.
 Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md
 
-✗ 1 finding in 1 file: 1 warning (LE003: 1). 0 ignored. Scanned 12 Python files, skipped 0.
+✗ 1 finding in 1 file: 1 warning (LE003: 1). 0 ignored. Scanned 12 Python files (9 not parsed), skipped 0.
 ```
 
 Colour is used on a terminal and left out in pipes or when `NO_COLOR` is set.
@@ -79,6 +79,13 @@ does not mean there are no silent failures. See what
 [LE001](docs/rules/LE001.md#not-found-yet) and
 [LE003](docs/rules/LE003.md#not-found-yet) do not find yet. Files that
 cannot be parsed are listed as skipped and do not change the exit code.
+
+A file is parsed only if its text spells what a rule needs, such as `yield` and
+`delta`. The rest count as scanned and are shown as "not parsed": no rule could
+match them, and a syntax error in one is not reported. Each file has a time
+limit of 5 seconds for its whole analysis, after which it is listed as timed
+out. To change it, set `parse_timeout_seconds` (the name predates the wider
+limit).
 
 ## Planned
 

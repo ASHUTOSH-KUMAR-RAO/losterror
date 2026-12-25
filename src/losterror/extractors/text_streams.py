@@ -10,12 +10,15 @@ client comes from, which is often another file:
 
 from tree_sitter import Node
 
+from losterror.core.deadline import tick
 from losterror.core.models import TextStream
 from losterror.extractors.python import _LOG_METHODS, _LOGGERS, _own, _text
 from losterror.parsers import ParsedFile, walk
 
 # An expression as the names that lead to it: ("chunk", "choices", "0").
 _Path = tuple[str, ...]
+# No answer is this deep. Without a limit, a long chain costs quadratic time.
+_MAX_PATH = 64
 
 _REASONS = frozenset({"finish_reason", "stop_reason"})
 _ANTHROPIC_EVENTS = frozenset(
@@ -37,27 +40,52 @@ _TESTS = frozenset(
 )
 
 
+# Each node's parent by ID. Node.parent searches down from the root every time,
+# which is quadratic over a deeply nested expression.
+_Parents = dict[int, Node]
+
+
+def might_have_text_streams(text: bytes) -> bool:
+    """Whether ``text`` spells all that a yielding stream loop is made of."""
+    return b"yield" in text and (b"delta" in text or b"text_stream" in text)
+
+
 def extract_text_streams(parsed: ParsedFile) -> list[TextStream]:
     """Every loop in ``parsed`` that reads text from an LLM stream."""
     # Every shape spells one of these, so most files need no walk at all.
     if b"delta" not in parsed.text and b"text_stream" not in parsed.text:
         return []
     streams = []
-    for function in walk(parsed.tree.root_node):
+    parents: _Parents = {}
+    nodes = []
+    for node in walk(parsed.tree.root_node):
+        nodes.append(node)
+        for child in node.children:
+            parents[child.id] = node
+    reasons: dict[int, bool] = {}  # by outermost function, asked once each
+    for function in nodes:
         if function.type != "function_definition":
             continue
         body = list(_own(function))
+        # ponytail: each loop reads the whole body again, so thousands of loops in
+        # one function run into the time limit. Index the body once if real code
+        # ever has that many.
         for loop in body:
             if loop.type != "for_statement":
                 continue
-            stream = _read(parsed, function, body, loop)
+            stream = _read(parsed, parents, reasons, function, body, loop)
             if stream is not None:
                 streams.append(stream)
     return streams
 
 
 def _read(
-    parsed: ParsedFile, function: Node, body: list[Node], loop: Node
+    parsed: ParsedFile,
+    parents: _Parents,
+    reasons: dict[int, bool],
+    function: Node,
+    body: list[Node],
+    loop: Node,
 ) -> TextStream | None:
     variable = _loop_variable(loop)
     iterated = loop.child_by_field_name("right")
@@ -90,11 +118,16 @@ def _read(
     if not sources:
         return None
 
+    outer = _outermost(function, parents)
+    if outer.id not in reasons:
+        reasons[outer.id] = _reads_reason(outer, parents)
     return TextStream(
         parsed.location(loop),
-        yields_text=_yields(body, sources),
-        reads_stop_reason=_reads_reason(_outermost(function)),
-        passes_response_on=_passes_on(body, inside, paths, carriers, held_by),
+        yields_text=_yields(parents, body, sources),
+        reads_stop_reason=reasons[outer.id],
+        passes_response_on=_passes_on(
+            parsed, parents, body, inside, paths, carriers, held_by
+        ),
     )
 
 
@@ -136,10 +169,14 @@ def _literal(node: Node | None) -> str:
 def _path(node: Node | None, names: dict[str, _Path]) -> _Path | None:
     """``node`` as a path: ``a.b``, ``a["b"]``, ``a.get("b")``, ``getattr(a, "b")``."""
     keys: list[str] = []
-    while node is not None:
+    for _ in range(_MAX_PATH):
+        tick()
+        if node is None:
+            break
         if node.type == "identifier":
             name = _text(node)
-            return (*names.get(name, (name,)), *reversed(keys))
+            path = (*names.get(name, (name,)), *reversed(keys))
+            return path if len(path) <= _MAX_PATH else None
         if node.type == "attribute":
             keys.append(_text(node.child_by_field_name("attribute")))
             node = node.child_by_field_name("object")
@@ -242,43 +279,61 @@ def _follow(
     return sources, paths
 
 
-def _yields(body: list[Node], sources: set[int]) -> bool:
+def _yields(parents: _Parents, body: list[Node], sources: set[int]) -> bool:
     """Whether the answer text, or something built from it, is yielded."""
-    names: set[str] = set()
 
-    def derived(expression: Node) -> bool:
-        return any(
-            node.id in sources
-            or (node.type in ("identifier", "attribute") and _is_use(node, names))
-            for node in walk(expression)
-        )
+    def read(expression: Node) -> tuple[bool, set[str]]:
+        """Whether it holds answer text itself, and the names it reads."""
+        holds, names = False, set()
+        for node in walk(expression):
+            holds = holds or node.id in sources
+            if node.type in ("identifier", "attribute") and _is_use(node, parents):
+                names.add(_text(node))
+        return holds, names
 
-    while True:
-        before = len(names)
-        for node in body:
-            target, value = _binding(node)
-            if node.type == "call":
-                function = node.child_by_field_name("function")
-                if (
-                    function is not None
-                    and function.type == "attribute"
-                    and _text(function.child_by_field_name("attribute"))
-                    in ("append", "extend", "write")
-                ):
-                    target = function.child_by_field_name("object")
-                    value = node.child_by_field_name("arguments")
-            if target is None or value is None or not derived(value):
-                continue
-            while target.type == "subscript":
-                target = target.child_by_field_name("value") or target.children[0]
+    names: set[str] = set()  # built from answer text
+    fed: dict[str, list[str]] = {}  # a name to the names built from it
+    for node in body:
+        target, value = _binding(node)
+        if node.type == "call":
+            function = node.child_by_field_name("function")
+            if (
+                function is not None
+                and function.type == "attribute"
+                and _text(function.child_by_field_name("attribute"))
+                in ("append", "extend", "write")
+            ):
+                target = function.child_by_field_name("object")
+                value = node.child_by_field_name("arguments")
+        if target is None or value is None:
+            continue
+        while target.type == "subscript":
+            target = target.child_by_field_name("value") or target.children[0]
+        holds, used = read(value)
+        if holds:
             names.add(_text(target))
-        if len(names) == before:
-            return any(node.type == "yield" and derived(node) for node in body)
+        for name in used:
+            fed.setdefault(name, []).append(_text(target))
+
+    pending = list(names)
+    while pending:
+        for name in fed.pop(pending.pop(), ()):
+            tick()
+            if name not in names:
+                names.add(name)
+                pending.append(name)
+
+    for node in body:
+        if node.type == "yield":
+            holds, used = read(node)
+            if holds or used & names:
+                return True
+    return False
 
 
-def _is_use(node: Node, names: set[str]) -> bool:
-    """Whether ``node`` reads one of ``names``, not just spells it."""
-    parent = node.parent
+def _is_use(node: Node, parents: _Parents) -> bool:
+    """Whether ``node`` reads a name, not just spells it."""
+    parent = parents.get(node.id)
     if parent is not None:
         if parent.type == "attribute" and node == parent.child_by_field_name(
             "attribute"
@@ -288,19 +343,20 @@ def _is_use(node: Node, names: set[str]) -> bool:
             "name"
         ):
             return False
-    return _text(node) in names
+    return True
 
 
-def _outermost(function: Node) -> Node:
+def _outermost(function: Node, parents: _Parents) -> Node:
     node = function
-    while node.parent is not None:
-        node = node.parent
+    while node.id in parents:
+        tick()
+        node = parents[node.id]
         if node.type == "function_definition":
             function = node
     return function
 
 
-def _reads_reason(function: Node) -> bool:
+def _reads_reason(function: Node, parents: _Parents) -> bool:
     for node in walk(function):
         if node.type == "attribute":
             key = _text(node.child_by_field_name("attribute"))
@@ -309,7 +365,7 @@ def _reads_reason(function: Node) -> bool:
         if key not in _REASONS:
             continue
         # Writing a reason into an answer is not reading one.
-        parent = node.parent
+        parent = parents.get(node.id)
         if parent is not None and parent.type in ("pair", "assignment"):
             written = "key" if parent.type == "pair" else "left"
             if node == parent.child_by_field_name(written):
@@ -319,6 +375,8 @@ def _reads_reason(function: Node) -> bool:
 
 
 def _passes_on(
+    parsed: ParsedFile,
+    parents: _Parents,
     body: list[Node],
     inside: list[Node],
     paths: dict[int, _Path],
@@ -331,50 +389,57 @@ def _passes_on(
     it goes from there is unknown, so the reason may well be read.
     """
     looped = {node.id for node in inside}
+    logged: dict[int, bool] = {}
     kept: set[str] = set()  # names that outlive the loop body
     for node in body:
         target, value = _binding(node)
         if target is None or target.type != "identifier" or value is None:
             continue
-        if (
-            paths.get(value.id) in carriers
-            or "get_final_message" in _text(value)
-            or "current_message_snapshot" in _text(value)
+        if paths.get(value.id) in carriers or any(
+            parsed.text.find(name, value.start_byte, value.end_byte) >= 0
+            for name in (b"get_final_message", b"current_message_snapshot")
         ):
             kept.add(_text(target))
 
     for node in body:
-        if node.type == "call" and _text(node.child_by_field_name("function")).endswith(
-            ".get_final_message"
+        function = node.child_by_field_name("function") if node.type == "call" else None
+        # Looked up in the file: a copy of a long chain per call is quadratic.
+        if function is not None and parsed.text.endswith(
+            b".get_final_message", function.start_byte, function.end_byte
         ):
-            held = node.parent if node.parent and node.parent.type == "await" else node
+            parent = parents.get(node.id)
+            held = parent if parent and parent.type == "await" else node
         elif (
             (node.id in looped and paths.get(node.id) in carriers)
-            or (node.type == "identifier" and _is_use(node, kept))
+            or (
+                node.type == "identifier"
+                and _is_use(node, parents)
+                and _text(node) in kept
+            )
             # The stream itself handed on. Its methods are not a way out.
             or (
                 stream is not None
                 and _path(node, {}) == stream
-                and (node.parent is None or node.parent.type != "attribute")
+                and (node.id not in parents or parents[node.id].type != "attribute")
             )
         ):
             held = node
         else:
             continue
-        if _is_passed(held):
+        if _is_passed(held, parents, logged):
             return True
     return False
 
 
-def _is_passed(node: Node) -> bool:
+def _is_passed(node: Node, parents: _Parents, logged: dict[int, bool]) -> bool:
     """Whether the value of ``node`` goes somewhere, rather than being looked at."""
-    parent = node.parent
+    parent = parents.get(node.id)
     if parent is None:
         return False
     if parent.type == "attribute":
         if node != parent.child_by_field_name("object"):
             return False
-        call = parent.parent
+        call = parents.get(parent.id)
         if call is None or call.type != "call":
             return False
         # A copy is judged by where it goes, as its own expression.
@@ -389,15 +454,30 @@ def _is_passed(node: Node) -> bool:
     if parent.type == "conditional_expression":
         return node != parent.named_children[1]
 
-    # Logging an item is not passing it on.
-    outer: Node | None = parent
+    return not _is_logged(parent, parents, logged)
+
+
+def _is_logged(node: Node, parents: _Parents, logged: dict[int, bool]) -> bool:
+    """Whether ``node`` is part of a call that only logs or looks."""
+    # Logging an item is not passing it on. ``logged`` keeps the answers, so
+    # that many items in one deep expression do not each climb all of it.
+    path: list[int] = []
+    outer: Node | None = node
+    found = False
     while outer is not None and outer.type not in ("block", "module"):
+        tick()
+        if outer.id in logged:
+            found = logged[outer.id]
+            break
+        path.append(outer.id)
         if outer.type == "call":
             function = _text(outer.child_by_field_name("function"))
             owner, _, method = function.rpartition(".")
             if function in _INSPECTORS or (
                 method in _LOG_METHODS and owner.rpartition(".")[2] in _LOGGERS
             ):
-                return False
-        outer = outer.parent
-    return True
+                found = True
+                break
+        outer = parents.get(outer.id)
+    logged.update(dict.fromkeys(path, found))
+    return found

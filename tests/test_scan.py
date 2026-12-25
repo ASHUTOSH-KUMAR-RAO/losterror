@@ -218,7 +218,7 @@ def test_name_that_also_holds_something_else(tmp_path: Path) -> None:
 def test_cli_reports_and_exits_1(tmp_path: Path) -> None:
     code = f"{HEADER}{STREAM}    except Exception:\n        pass\n{ROUTE}"
     (tmp_path / "app.py").write_text(code, encoding="utf-8")
-    (tmp_path / "broken.py").write_text("def (:\n", encoding="utf-8")
+    (tmp_path / "broken.py").write_text("def (:  # delta yield\n", encoding="utf-8")
 
     result = runner.invoke(app, ["scan", str(tmp_path)])
 
@@ -238,7 +238,7 @@ def test_cli_clean_exits_0(tmp_path: Path) -> None:
 
     assert result.exit_code == 0
     assert result.output.endswith(
-        "0 findings. 0 ignored. Scanned 1 Python file, skipped 0.\n"
+        "0 findings. 0 ignored. Scanned 1 Python file (1 not parsed), skipped 0.\n"
     )
 
 
