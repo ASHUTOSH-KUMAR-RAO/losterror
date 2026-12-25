@@ -7,8 +7,10 @@ from losterror.core.config import load_config
 from losterror.core.models import Finding, Language, SkippedFile, SkipReason
 from losterror.engine.discovery import discover
 from losterror.extractors.python import extract_stream_handlers
+from losterror.extractors.text_streams import extract_text_streams
 from losterror.parsers import parse_file
 from losterror.rules.le001 import le001
+from losterror.rules.le003 import le003
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +38,8 @@ def scan(root: Path) -> ScanResult:
             skipped.append(SkippedFile(source.path, SkipReason.SYNTAX_ERROR))
         else:
             scanned += 1
-            findings += le001(extract_stream_handlers(parsed))
+            found = le001(extract_stream_handlers(parsed))
+            found += le003(extract_text_streams(parsed))
+            findings += sorted(found, key=lambda f: f.location.start_line)
     skipped.sort(key=lambda file: file.path)
     return ScanResult(tuple(findings), tuple(skipped), scanned)

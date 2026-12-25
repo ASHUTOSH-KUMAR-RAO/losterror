@@ -1,7 +1,7 @@
 """Facts about Python code: how FastAPI streams handle OpenAI/Anthropic errors.
 
 Everything is resolved inside one file. Whatever cannot be resolved produces no
-fact, or a fact that is not ``silent``.
+fact.
 """
 
 import re
@@ -239,14 +239,12 @@ def _handlers(
         if is_sdk or (broad and calls_sdk and not sdk_caught_earlier):
             block = _code(clause)[-1]
             returns = any(n.type == "return_statement" for n in block.named_children)
-            # A handler around a side task (a title, a log entry) falls through
-            # with no output of the stream at risk, so it is left alone.
-            silent = (
-                (streams or returns)
-                and all(_is_quiet(child, names) for child in block.named_children)
-                and not _told_later(statement, returns)
+            yield StreamHandler(
+                parsed.location(clause),
+                only_logs=all(_is_quiet(c, names) for c in block.named_children),
+                guards_output=streams or returns,
+                may_tell_later=_told_later(statement, returns),
             )
-            yield StreamHandler(parsed.location(clause), silent)
         sdk_caught_earlier = sdk_caught_earlier or is_sdk
 
 
