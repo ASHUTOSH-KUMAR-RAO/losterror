@@ -78,6 +78,7 @@ def extract_stream_handlers(parsed: ParsedFile) -> list[StreamHandler]:
 
 
 def _text(node: Node | None) -> str:
+    tick()  # nearly every step of a loop over names reads one
     return "" if node is None or node.text is None else node.text.decode()
 
 

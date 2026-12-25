@@ -170,6 +170,7 @@ def _path(node: Node | None, names: dict[str, _Path]) -> _Path | None:
     """``node`` as a path: ``a.b``, ``a["b"]``, ``a.get("b")``, ``getattr(a, "b")``."""
     keys: list[str] = []
     for _ in range(_MAX_PATH):
+        tick()
         if node is None:
             break
         if node.type == "identifier":
