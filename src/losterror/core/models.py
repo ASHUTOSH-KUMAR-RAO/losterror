@@ -19,6 +19,7 @@ class SkipReason(StrEnum):
     SYMLINK = "symlink"
     UNREADABLE = "unreadable"
     TIMED_OUT = "timed out"
+    SYNTAX_ERROR = "syntax error"
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,3 +55,21 @@ class Location:
     start_column: int
     end_line: int
     end_column: int
+
+
+@dataclass(frozen=True, slots=True)
+class StreamHandler:
+    """A handler of an LLM SDK error inside a stream that feeds the client.
+
+    ``silent`` means it is proven that the client is not told about the error.
+    """
+
+    location: Location
+    silent: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    location: Location
+    rule: str
+    message: str
