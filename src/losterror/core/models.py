@@ -121,6 +121,8 @@ class ScanResult:
     scanned: int
     ignored: int = 0
     warnings: tuple[str, ...] = ()
+    # Of ``scanned``: files with nothing a rule could match, so never parsed.
+    unparsed: int = 0
 
 
 # Every rule by its ID.

@@ -1,9 +1,10 @@
 """Turn a source file into a syntax tree with tree-sitter."""
 
 import io
+import stat
 import time
 import tokenize
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import tree_sitter_python
@@ -12,6 +13,7 @@ from tree_sitter import Language as Grammar
 from tree_sitter import Node, Parser, Point, Tree
 
 from losterror.core.config import Config
+from losterror.core.deadline import tick
 from losterror.core.models import (
     Language,
     Location,
@@ -29,7 +31,7 @@ _GRAMMARS = {
     Language.JSX: _TSX,
 }
 # Must be at least 4, the longest UTF-8 character.
-_CHUNK_BYTES = 4096  # Node.text reads through the same callback
+_CHUNK_BYTES = 4096
 # Codecs that decode in quadratic time, so a small file could stall a scan.
 _SLOW_CODECS = frozenset({"idna", "punycode"})
 
@@ -57,14 +59,21 @@ class ParsedFile:
         )
 
     def _position(self, offset: int, point: Point) -> tuple[int, int]:
+        tick()
         # Decodes the line up to the node on every call, which adds up
         # on minified files. Cache per-line offsets if profiling shows it.
         before = self.text[offset - point.column : offset]
         return point.row + 1, len(before.decode("utf-8", errors="replace")) + 1
 
 
-def parse_file(source: SourceFile, config: Config) -> ParsedFile | SkippedFile:
+def parse_file(
+    source: SourceFile,
+    config: Config,
+    wanted: Callable[[bytes], bool] | None = None,
+) -> ParsedFile | SkippedFile | None:
     """Read and parse one file, or say why it was skipped.
+
+    None means ``wanted`` turned the decoded text down, so it was not parsed.
 
     The parse timeout is best effort. tree-sitter reports progress while it
     reads, not while it assembles the tree at the end, so a hostile file can
@@ -77,9 +86,10 @@ def parse_file(source: SourceFile, config: Config) -> ParsedFile | SkippedFile:
     path = source.absolute_path
     try:
         # Checked again here in case the file changed after discovery.
-        if path.is_symlink():
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
             return skip(SkipReason.SYMLINK)
-        if not path.is_file():
+        if not stat.S_ISREG(mode):
             return skip(SkipReason.UNREADABLE)
         with path.open("rb") as file:
             raw = file.read(config.max_file_size + 1)
@@ -92,6 +102,8 @@ def parse_file(source: SourceFile, config: Config) -> ParsedFile | SkippedFile:
         text = _normalize(raw, source.language)
     except (SyntaxError, LookupError, UnicodeError):
         return skip(SkipReason.NOT_DECODABLE)
+    if wanted and not wanted(text):
+        return None
 
     tree = _parse(text, _GRAMMARS[source.language], config.parse_timeout_seconds)
     if tree is None:
@@ -103,6 +115,7 @@ def walk(node: Node) -> Iterator[Node]:
     """Yield ``node`` and its descendants in source order, without recursion."""
     cursor = node.walk()
     while True:
+        tick()
         if cursor.node is not None:
             yield cursor.node
         if cursor.goto_first_child():
@@ -129,7 +142,8 @@ def _normalize(raw: bytes, language: Language) -> bytes:
 
 def _parse(text: bytes, grammar: Grammar, timeout_seconds: float) -> Tree | None:
     """Parse ``text``, or return None if it took longer than the timeout."""
-    deadline = time.monotonic() + timeout_seconds
+    start = time.monotonic()
+    deadline = start + timeout_seconds
 
     # Only the callback form of parse() accepts a progress callback.
     def read(offset: int, _point: Point) -> bytes:
@@ -138,8 +152,19 @@ def _parse(text: bytes, grammar: Grammar, timeout_seconds: float) -> Tree | None
     def cancel(_offset: int, _has_error: bool) -> bool:
         return time.monotonic() > deadline
 
+    parser = Parser(grammar)
     try:
-        tree = Parser(grammar).parse(read, progress_callback=cancel)
+        tree = parser.parse(read, progress_callback=cancel)
     except ValueError:  # how py-tree-sitter reports a cancelled parse
         return None
-    return tree if time.monotonic() <= deadline else None
+    now = time.monotonic()
+    if now > deadline:
+        return None
+    # A tree parsed through a callback calls it again for every Node.text, which
+    # is over ten times slower than slicing bytes. Parsing the bytes with the
+    # first tree as the old one reuses it and usually costs next to nothing. Some
+    # of it can be parsed again, though, and this form has no time limit. So not
+    # for a partial tree, and not for one that was slow to build.
+    if tree.root_node.has_error or now - start > timeout_seconds / 2:
+        return tree
+    return parser.parse(text, tree)

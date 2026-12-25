@@ -8,6 +8,7 @@ from collections.abc import Iterator
 
 from tree_sitter import Node
 
+from losterror.core.deadline import tick
 from losterror.core.secrets import is_secret_name, mask
 from losterror.parsers.parser import ParsedFile, walk
 
@@ -67,6 +68,7 @@ def _secret_values(node: Node) -> list[Node]:
 def _is_secret(target: Node) -> bool:
     pending = [target]
     while pending:
+        tick()
         node = pending.pop()
         if node.type == "identifier":
             if is_secret_name(_text(node)):
@@ -85,6 +87,7 @@ def _strings(value: Node, seen: set[int]) -> Iterator[Node]:
     """The string literals that make up ``value``, leaving out lookup keys."""
     pending = [value]
     while pending:
+        tick()
         node = pending.pop()
         if node.id in seen:
             continue

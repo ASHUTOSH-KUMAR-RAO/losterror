@@ -18,6 +18,7 @@ def render(result: ScanResult, version: str) -> str:
             "findings": len(result.findings),
             "ignored": result.ignored,
             "scanned_files": result.scanned,
+            "unparsed_files": result.unparsed,
             "skipped_files": len(result.skipped),
         },
         "findings": [_finding(finding) for finding in result.findings],

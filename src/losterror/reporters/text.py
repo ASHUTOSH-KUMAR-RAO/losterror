@@ -101,9 +101,10 @@ def _summary(result: ScanResult, console: Console, ascii_only: bool) -> None:
     else:
         mark = "" if ascii_only else "✓ "
         summary.append(f"{mark}0 findings.", f"bold {_TEAL}")
+    unparsed = f" ({result.unparsed} not parsed)" if result.unparsed else ""
     summary.append(
         f" {result.ignored} ignored."
-        f" Scanned {_count(result.scanned, 'Python file')},"
+        f" Scanned {_count(result.scanned, 'Python file')}{unparsed},"
         f" skipped {len(result.skipped)}."
     )
     console.print(summary)

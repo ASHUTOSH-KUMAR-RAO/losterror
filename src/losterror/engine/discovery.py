@@ -31,8 +31,23 @@ _ALWAYS_IGNORED = frozenset(
 # A Windows junction is a link that is_symlink() does not report.
 _JUNCTION_TAG = 0xA0000003
 
-# The directory a .gitignore is in ("" or "a/b/") and its compiled patterns.
-_Rules = tuple[tuple[str, GitIgnoreSpec], ...]
+
+@dataclass(frozen=True, slots=True)
+class _Pattern:
+    """One ignore pattern, taken apart once rather than for every path."""
+
+    include: bool
+    directory_only: bool
+    everything: bool  # "**", "/**" and "**/**" match every entry
+    anywhere: bool  # no slash: about the name, at any depth
+    inside: bool  # "a/**"
+    regex: re.Pattern[str] | None
+    anchored: bool
+
+
+# The directory a .gitignore is in ("" or "a/b/") and its patterns, last first.
+_Patterns = tuple[_Pattern, ...]
+_Rules = tuple[tuple[str, _Patterns], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +92,7 @@ def discover(root: Path, config: Config) -> Discovery:
             add(root, root.name, info)
         return Discovery(tuple(files), tuple(skipped))
 
-    excludes = GitIgnoreSpec.from_lines(config.exclude)
+    excludes = _compile(GitIgnoreSpec.from_lines(config.exclude))
     pending: list[tuple[Path, str, _Rules]] = [(root, "", ())]
     while pending:
         directory, prefix, rules = pending.pop()
@@ -91,11 +106,15 @@ def discover(root: Path, config: Config) -> Discovery:
 
         for entry in entries:
             if entry.name == ".gitignore":
-                spec = _read_gitignore(entry, prefix, config, skipped)
-                if spec is not None:
-                    rules = (*rules, (prefix, spec))
+                patterns = _read_gitignore(entry, prefix, config, skipped)
+                if patterns is not None:
+                    rules = (*rules, (prefix, patterns))
 
         for entry in entries:
+            # Most files are not source code. Whether such a file is ignored or
+            # not makes no difference, so it is left before any of that work.
+            if _language(entry.name) is None and entry.is_file(follow_symlinks=False):
+                continue
             relative = prefix + entry.name
             try:
                 # Not entry.stat(): on Windows it is cached from the listing.
@@ -135,51 +154,71 @@ def _is_link(info: os.stat_result) -> bool:
     )
 
 
+def _compile(spec: GitIgnoreSpec) -> _Patterns:
+    return tuple(
+        _take_apart(pattern, pattern.include)
+        for pattern in reversed(spec.patterns)
+        if pattern.include is not None
+    )
+
+
+def _take_apart(pattern: RegexPattern, include: bool) -> _Pattern:
+    line = str(pattern.pattern).rstrip().removeprefix("!")
+    body = line.removesuffix("/")
+    regex = pattern.regex
+    return _Pattern(
+        include,
+        directory_only=line != body,
+        everything=all(part in ("", "**") for part in body.split("/")),
+        anywhere="/" not in body,
+        inside=body.endswith("/**"),
+        regex=regex,
+        anchored=regex is not None and regex.pattern.startswith("^"),
+    )
+
+
 def _is_git_ignored(path: str, rules: _Rules) -> bool:
     # The deepest .gitignore with a matching pattern decides, as in git.
-    for prefix, spec in reversed(rules):
-        ignored = _decide(spec, path[len(prefix) :])
+    for prefix, patterns in reversed(rules):
+        ignored = _decide(patterns, path[len(prefix) :])
         if ignored is not None:
             return ignored
     return False
 
 
-def _decide(spec: GitIgnoreSpec, path: str) -> bool | None:
+def _decide(patterns: _Patterns, path: str) -> bool | None:
     """The verdict of the last pattern that matches, or None if none does.
 
     GitIgnoreSpec.check_file() is not used: it judges a path together with its
     parent directories, and so ignores "a/" under "*" + "!*/". The walk has
     already pruned ignored parents, so only the entry itself is in question.
     """
-    for pattern in reversed(spec.patterns):
-        if pattern.include is not None and _matches_entry(pattern, path):
+    if not patterns:
+        return None
+    is_dir = path.endswith("/")
+    start = _name_start(path)
+    name, parents = path[start:], path[:start]
+    for pattern in patterns:
+        if pattern.directory_only and not is_dir:
+            continue
+        if pattern.everything:
             return pattern.include
+        if pattern.regex is None:
+            continue
+        if pattern.anywhere:
+            if pattern.regex.search(name):
+                return pattern.include
+        # "a/**" is everything inside "a": ask whether "a" matches the parents.
+        elif pattern.inside:
+            if pattern.regex.search(parents):
+                return pattern.include
+        else:
+            match = pattern.regex.search(path)
+            # An anchored regex must use up the path, so that matching a parent
+            # does not count. An unanchored one means "any entry", as "**/*".
+            if match and (not pattern.anchored or match.end() == len(path)):
+                return pattern.include
     return None
-
-
-def _matches_entry(pattern: RegexPattern, path: str) -> bool:
-    line = str(pattern.pattern).rstrip().removeprefix("!")
-    body = line.removesuffix("/")
-    if line != body and not path.endswith("/"):
-        return False
-    # "**", "/**" and "**/**" match every entry.
-    if all(part in ("", "**") for part in body.split("/")):
-        return True
-    # Without a slash, a pattern is about the name, at any depth.
-    anywhere = "/" not in body
-    if anywhere:
-        path = path[_name_start(path) :]
-    # "a/**" is everything inside "a": ask whether "a" matches the parents.
-    elif body.endswith("/**"):
-        path = path[: _name_start(path)]
-    match = pattern.regex.search(path) if pattern.regex else None
-    if match is None:
-        return False
-    if anywhere or body.endswith("/**"):
-        return True
-    # An anchored regex must use up the path, so that matching a parent does
-    # not count. An unanchored one means "any entry", as for "**/*".
-    return not match.re.pattern.startswith("^") or match.end() == len(path)
 
 
 def _name_start(path: str) -> int:
@@ -191,7 +230,7 @@ def _read_gitignore(
     prefix: str,
     config: Config,
     skipped: list[SkippedFile],
-) -> GitIgnoreSpec | None:
+) -> _Patterns | None:
     try:
         # A linked .gitignore is not read; the walk records it as a symlink.
         if not entry.is_file(follow_symlinks=False):
@@ -205,7 +244,7 @@ def _read_gitignore(
         skipped.append(SkippedFile(prefix + entry.name, SkipReason.TOO_LARGE))
         return None
     lines = raw.decode("utf-8-sig", errors="replace").split("\n")
-    return GitIgnoreSpec.from_lines(_valid_patterns(lines))
+    return _compile(GitIgnoreSpec.from_lines(_valid_patterns(lines)))
 
 
 def _valid_patterns(lines: Sequence[str]) -> list[str]:
