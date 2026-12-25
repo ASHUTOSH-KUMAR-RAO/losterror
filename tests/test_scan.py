@@ -225,8 +225,9 @@ def test_cli_reports_and_exits_1(tmp_path: Path) -> None:
     assert result.exit_code == 1
     assert "error LE001 app.py:18" in result.output
     assert "Skipped broken.py: syntax error" in result.output
-    assert "1 finding in 1 file (LE001: 1). 0 ignored." in result.output
-    assert "Scanned 1 Python file, skipped 1." in result.output
+    summary = " ".join(result.output.split())  # it wraps at 80 columns
+    assert "1 finding in 1 file: 1 error (LE001: 1). 0 ignored." in summary
+    assert "Scanned 1 Python file, skipped 1." in summary
 
 
 def test_cli_clean_exits_0(tmp_path: Path) -> None:

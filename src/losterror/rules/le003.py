@@ -6,7 +6,8 @@ from pathlib import PurePosixPath
 from losterror.core.models import Finding, TextStream
 
 _MESSAGE = (
-    "LLM text is streamed without a stop reason check; a cut-off answer looks done"
+    "If the model hits its token limit, your user gets half an answer "
+    "that looks complete"
 )
 
 

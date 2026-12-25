@@ -18,32 +18,36 @@ uv run losterror scan path/to/project
 ```
 
 ```
-error LE003 app/chat.py:9
-LLM text is streamed without a stop reason check; a cut-off answer looks done
-   7 │ async def generate():
-   8 │     stream = await client.chat.completions.create(model=MODEL, stream=True)
->  9 │     async for chunk in stream:
-  10 │         yield chunk.choices[0].delta.content or ""
+warning LE003 app/chat.py:9
+If the model hits its token limit, your user gets half an answer that looks complete
+
+   8 │ stream = await client.chat.completions.create(model=MODEL, stream=True)
+>  9 │ async for chunk in stream:
+  10 │     yield chunk.choices[0].delta.content or ""
+
 Fix: Check finish_reason or stop_reason and tell the caller it was cut off.
 Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md
 
-✗ 1 finding in 1 file (LE003: 1). 0 ignored. Scanned 12 Python files, skipped 0.
+✗ 1 finding in 1 file: 1 warning (LE003: 1). 0 ignored. Scanned 12 Python files, skipped 0.
 ```
 
 Colour is used on a terminal and left out in pipes or when `NO_COLOR` is set.
 For scripts, `--format json` prints [a versioned JSON document](docs/json-output.md).
 
-| Rule | Finds |
-| ---- | ----- |
-| [LE001](docs/rules/LE001.md) | An OpenAI or Anthropic error swallowed inside a FastAPI stream |
-| [LE003](docs/rules/LE003.md) | LLM text streamed to the caller without checking why it stopped, so a cut-off answer looks complete |
+| Rule | Severity | Finds |
+| ---- | -------- | ----- |
+| [LE001](docs/rules/LE001.md) | error | An OpenAI or Anthropic error swallowed inside a FastAPI stream |
+| [LE003](docs/rules/LE003.md) | warning | LLM text streamed to the caller without checking why it stopped, so a cut-off answer looks complete |
 
-Exit codes: `0` no findings, `1` findings, `2` the scan could not run.
+Exit codes: `0` no findings, `1` findings of either severity, `2` the scan could
+not run.
 
 ### Silencing a finding
 
-Put a comment on the reported line or on the line above it. The summary counts
-what was ignored.
+Put a comment at the end of the reported line, or on a line of its own just
+above it. A comment at the end of a line of code covers that line only. The
+summary counts what was ignored, and an unknown rule ID in a comment is warned
+about on standard error.
 
 ```python
 # losterror: ignore
@@ -62,7 +66,8 @@ disable = ["LE001"]
 Source lines are shown with secrets replaced by `****`: keys with a known shape
 (OpenAI, Anthropic, AWS, Google, GitHub, GitLab, Slack, Stripe and others),
 JWTs, private key blocks, `Bearer` and `Basic` values, passwords in URLs, and
-values given to names such as `password`, `token` or `api_key`. Masking works on
+values given to names such as `password`, `token` or `api_key`, including every
+part of a value that is joined together. Masking works on
 patterns, so a secret of an unknown shape under an ordinary name is not found.
 Check the output before you share it.
 

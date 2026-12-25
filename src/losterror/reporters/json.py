@@ -33,13 +33,14 @@ def _finding(finding: Finding) -> dict[str, Any]:
     location, snippet = finding.location, finding.snippet
     return {
         "rule": finding.rule,
+        "severity": str(RULES[finding.rule].severity),
         "message": finding.message,
         "path": clean(location.path),
         "start_line": location.start_line,
         "start_column": location.start_column,
         "end_line": location.end_line,
         "end_column": location.end_column,
-        "fix": RULES[finding.rule],
+        "fix": RULES[finding.rule].fix,
         "docs_url": docs_url(finding.rule),
         "snippet": None
         if snippet is None

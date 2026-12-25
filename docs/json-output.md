@@ -33,6 +33,7 @@ rules turned off with `disable` are not counted), `scanned_files` and
 | Key | Type | Meaning |
 | --- | ---- | ------- |
 | `rule` | string | Rule ID, such as `LE003` |
+| `severity` | string | `error` or `warning` |
 | `message` | string | What is wrong |
 | `path` | string | File, relative to the scan root, with `/` separators |
 | `start_line`, `start_column` | integer | Where it starts, counted from 1; columns count characters |
@@ -69,7 +70,8 @@ Secrets and unprintable characters are also masked and escaped in `path`.
   "findings": [
     {
       "rule": "LE003",
-      "message": "LLM text is streamed without a stop reason check; a cut-off answer looks done",
+      "severity": "warning",
+      "message": "If the model hits its token limit, your user gets half an answer that looks complete",
       "path": "api/chat/_stream.py",
       "start_line": 383,
       "start_column": 9,
@@ -78,9 +80,8 @@ Secrets and unprintable characters are also masked and escaped in `path`.
       "fix": "Check finish_reason or stop_reason and tell the caller it was cut off.",
       "docs_url": "https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md",
       "snippet": {
-        "start_line": 381,
+        "start_line": 382,
         "lines": [
-          "            model_type=ModelType.LLM,",
           "        )",
           "        async for chunk in response:",
           "            if chunk.type == \"content_block_delta\" and chunk.delta.type == \"text_delta\":",

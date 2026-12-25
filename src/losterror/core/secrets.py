@@ -63,7 +63,7 @@ _NAMED = re.compile(
     rf"({_NAME}(?:[\"']\]?)?[ \t]{{0,40}}"
     rf"(?::[ \t]{{0,8}}[\w\[\]. |]{{1,60}}?[ \t]{{0,8}})?"
     rf"(?:==|!=|:=|=|:)\s{{0,200}}(?:\(\s{{0,200}})?)"
-    rf"({_STRING}(?:\s{{0,200}}{_STRING})*)"
+    rf"({_STRING}(?:\s{{0,200}}(?:\+\s{{0,200}})?{_STRING})*)"
 )
 _DEFAULT = re.compile(
     rf"((?:getenv|setenv|setdefault|add_header|\.get)\(\s{{0,200}}[\"']{_NAME}[\"']"
@@ -80,6 +80,11 @@ _ENV_LINE = re.compile(
 )
 # Any long quoted run of letters and digits, such as a hex or base64 key.
 _QUOTED_BLOB = re.compile(r"(?<=[\"'])[\w+/=-]{32,}(?=[\"'])", re.ASCII)
+
+
+def is_secret_name(name: str) -> bool:
+    """Whether a value given to ``name`` is taken for a secret."""
+    return re.fullmatch(_NAME, name) is not None
 
 
 def mask(text: str) -> str:

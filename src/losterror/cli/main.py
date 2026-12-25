@@ -67,6 +67,8 @@ def scan(
         # An uncaught error would exit 1, which means "findings".
         typer.echo(f"error: internal error: {clean(repr(error))}", err=True)
         raise typer.Exit(2) from error
+    for warning in result.warnings:
+        typer.echo(f"warning: {clean(warning)}", err=True)
     if output is Format.JSON:
         typer.echo(json_reporter.render(result, version("losterror")))
     else:

@@ -95,6 +95,17 @@ class Snippet:
     lines: tuple[str, ...]
 
 
+class Severity(StrEnum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    severity: Severity
+    fix: str  # one line
+
+
 @dataclass(frozen=True, slots=True)
 class Finding:
     location: Location
@@ -109,12 +120,19 @@ class ScanResult:
     skipped: tuple[SkippedFile, ...]
     scanned: int
     ignored: int = 0
+    warnings: tuple[str, ...] = ()
 
 
-# Every rule ID and its one-line fix.
+# Every rule by its ID.
 RULES = {
-    "LE001": "Send the client an error event from the handler, or re-raise.",
-    "LE003": "Check finish_reason or stop_reason and tell the caller it was cut off.",
+    "LE001": Rule(
+        Severity.ERROR,
+        "Send the client an error event from the handler, or re-raise.",
+    ),
+    "LE003": Rule(
+        Severity.WARNING,
+        "Check finish_reason or stop_reason and tell the caller it was cut off.",
+    ),
 }
 
 

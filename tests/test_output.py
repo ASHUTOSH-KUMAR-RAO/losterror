@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -9,8 +10,17 @@ from typer.testing import CliRunner
 
 from losterror.cli import main
 from losterror.cli.main import app
-from losterror.core.models import RULES, ScanResult, SkippedFile, SkipReason
-from losterror.engine.scan import scan
+from losterror.core.config import Config
+from losterror.core.models import (
+    RULES,
+    Language,
+    ScanResult,
+    SkippedFile,
+    SkipReason,
+    SourceFile,
+)
+from losterror.engine.scan import _masked_lines, scan
+from losterror.parsers.parser import ParsedFile, parse_file
 from losterror.reporters import text as text_reporter
 
 runner = CliRunner()
@@ -34,6 +44,7 @@ def app_file(root: Path, *before: str, loop: str = LOOP, after: str = "") -> Pat
         ("", "  # losterror: ignore[LE003]"),
         ("", "  # losterror:ignore[LE001, LE003] - on purpose"),
         ("", "  # noqa  # losterror: ignore"),
+        ("    # losterror: ignore[LE003, LE999]", ""),
         ("    # losterror: ignore", ""),
         ("    # losterror: ignore[LE003]", ""),
     ],
@@ -58,6 +69,7 @@ def test_ignore_comment(tmp_path: Path, before: str, trailing: str) -> None:
         "    # losterror: ignored",
         "    x = '# losterror: ignore'",
         "    # losterror: ignore\n",  # two lines above
+        "    x = 1  # losterror: ignore",  # covers its own line only
     ],
 )
 def test_what_does_not_ignore(tmp_path: Path, before: str) -> None:
@@ -72,6 +84,133 @@ def test_a_very_long_ignore_comment_does_not_stall(tmp_path: Path) -> None:
     app_file(tmp_path, "    " + "# losterror: ignore[" * 40_000)
 
     assert len(scan(tmp_path).findings) == 1
+
+
+def test_stacked_comments_of_both_kinds(tmp_path: Path) -> None:
+    app_file(
+        tmp_path,
+        "    # losterror: ignore[LE003]",
+        loop=LOOP + "  # losterror: ignore[LE001]",
+    )
+
+    assert scan(tmp_path).ignored == 1
+
+
+@pytest.mark.parametrize("form", ["text", "json"])
+def test_unknown_rule_in_a_comment_warns(tmp_path: Path, form: str) -> None:
+    # The second file has no findings and is still checked.
+    app_file(tmp_path, "    # losterror: ignore[LE999]")
+    (tmp_path / "other.py").write_text(f"x = 1  # losterror: ignore[{KEY}, LE003]\n")
+
+    result = runner.invoke(app, ["scan", str(tmp_path), "--format", form])
+
+    assert result.exit_code == 1
+    assert "warning: app.py:2: unknown rule 'LE999' in ignore comment" in result.stderr
+    assert "other.py:1: unknown rule '****'" in result.stderr
+    assert KEY not in result.output
+    assert "unknown rule" not in result.stdout
+
+
+def test_severity(tmp_path: Path) -> None:
+    assert {rule: r.severity for rule, r in RULES.items()} == {
+        "LE001": "error",
+        "LE003": "warning",
+    }
+    app_file(tmp_path)
+
+    result = runner.invoke(app, ["scan", str(tmp_path), "--format", "json"])
+
+    assert result.exit_code == 1  # a warning still fails the scan
+    assert json.loads(result.stdout)["findings"][0]["severity"] == "warning"
+    colored = printed(
+        scan(tmp_path), width=100, force_terminal=True, color_system="truecolor"
+    )
+    assert "38;2;255;168;197mwarning" in colored
+
+
+def masked(root: Path, code: str) -> str:
+    """The whole file as snippets are cut from it."""
+    path = root / "code.py"
+    path.write_text(code + "\n", encoding="utf-8")
+    parsed = parse_file(SourceFile("code.py", path, Language.PYTHON), Config())
+    assert isinstance(parsed, ParsedFile)
+    return "\n".join(_masked_lines(parsed))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        'api_key = "abc111" + "def222"',
+        'api_key = "abc111" "def222"',
+        'api_key = (\n        "abc111"\n        # why\n        + "def222"\n    )',
+        'api_key = prefix + "def222" + suffix + "abc111"',
+        'api_key += "def222"',
+        'self.api_key: str = str(x) + "def222"',
+        'api_key = "".join(["abc111", "def222"])',
+        'api_key = "{}{}".format("abc111", "def222")',
+        'api_key = os.getenv("K", default="abc111") or "def222"',
+        'api_key = "abc111" if x else "def222"',
+        'f(api_key=base + "def222")',
+        'd = {"api_key": base + "def222"}',
+        'headers["Authorization"] = scheme + "def222"',
+        'user, password = "abc111", "def222"',
+        'if password == base + "def222": pass',
+        'x = "sk-" + "abc111def222"',
+    ],
+)
+def test_every_part_of_a_joined_secret_is_masked(tmp_path: Path, value: str) -> None:
+    shown = masked(tmp_path, value)
+
+    assert "abc111" not in shown
+    assert "def222" not in shown
+    assert "****" in shown
+    assert shown.count("\n") == value.count("\n") + 1
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        'token = event["text"] if event["type"] == "delta" else None',
+        'token = chunk.get("content")',
+        'token_stream = create(model="model-name", prompt="Say " + name)',
+        'greeting = "hello " + "world"',
+    ],
+)
+def test_joined_code_that_is_no_secret_stays(tmp_path: Path, value: str) -> None:
+    assert masked(tmp_path, value) == value + "\n"
+
+
+def test_long_chains_do_not_stall(tmp_path: Path) -> None:
+    code = "token = " + "'a' + " * 40_000 + "'a'\n" + "token = " * 20_000 + "'a'"
+    start = time.monotonic()
+
+    masked(tmp_path, code)
+
+    assert time.monotonic() - start < 20
+
+
+def test_snippet_is_one_line_before_and_four_after(tmp_path: Path) -> None:
+    body = "\n".join(f"    line{n} = {n}" for n in range(10))
+    app_file(tmp_path, body, after=body)
+
+    (finding,) = scan(tmp_path).findings
+
+    assert finding.snippet
+    assert finding.snippet.start_line == finding.location.start_line - 1
+    assert len(finding.snippet.lines) == 6
+
+
+def test_shared_indentation_is_removed_on_screen_only(tmp_path: Path) -> None:
+    path = tmp_path / "app.py"
+    path.write_text(
+        f"class A:\n    def generate(self):\n        x = 1\n    {LOOP}\n    {YIELD}\n",
+        encoding="utf-8",
+    )
+    result = scan(tmp_path)
+
+    assert f"> 4 │ {LOOP.lstrip()}\n" in printed(result, width=120).replace(" \n", "\n")
+    assert result.findings[0].snippet
+    assert result.findings[0].snippet.lines[1] == f"    {LOOP}"
 
 
 def test_disable(tmp_path: Path) -> None:
@@ -113,7 +252,7 @@ def test_json(tmp_path: Path) -> None:
     (finding,) = document["findings"]
     assert finding["rule"] == "LE003"
     assert (finding["path"], finding["start_line"]) == ("app.py", 2)
-    assert finding["fix"] == RULES["LE003"]
+    assert finding["fix"] == RULES["LE003"].fix
     assert finding["snippet"]["start_line"] == 1
     assert finding["snippet"]["lines"][1] == LOOP
 
@@ -182,12 +321,13 @@ def test_terminal_output(tmp_path: Path) -> None:
     output = printed(scan(tmp_path), width=100)
 
     assert "\x1b" not in output  # not a terminal, so no color codes
-    assert "error LE003 app.py:2\n" in output
+    assert "warning LE003 app.py:2\n" in output
+    assert "\n\n  1 │ def generate():" in output  # a blank line above the code
     assert f"> 2 │ {LOOP}" in output
-    assert "  3 │ " in output
-    assert f"Fix: {RULES['LE003']}" in output
+    assert f"{YIELD}".rstrip() in output
+    assert f"Fix: {RULES['LE003'].fix}" in output
     assert "/docs/rules/LE003.md\n" in output
-    assert "✗ 1 finding in 1 file (LE003: 1). 0 ignored." in output
+    assert "✗ 1 finding in 1 file: 1 warning (LE003: 1). 0 ignored." in output
 
 
 def test_narrow_and_without_unicode(tmp_path: Path) -> None:
