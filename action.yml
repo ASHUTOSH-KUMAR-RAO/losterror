@@ -1,0 +1,46 @@
+name: LostError
+description: Find the LLM errors your users never see, in the files a pull request changes.
+author: Ashutosh Kumar Rao
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  path:
+    description: Directory or file to scan, relative to the repository root.
+    default: "."
+  comment:
+    description: Keep one comment on the pull request up to date (true or false).
+    default: "true"
+  fail-on:
+    description: Fail the job on findings of this severity or worse (error, warning or never).
+    default: error
+
+runs:
+  using: composite
+  steps:
+    # Every step works inside the action's own directory, so that no uv or
+    # Python file in the scanned checkout is picked up.
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.14.0"
+        working-directory: ${{ github.action_path }}
+        enable-cache: false
+
+    - name: Install LostError
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/losterror-venv
+      run: uv sync --locked --no-default-groups --python 3.12 --quiet
+
+    - name: Scan
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/losterror-venv
+        GH_TOKEN: ${{ github.token }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: uv run --no-sync python -I -X utf8 action/losterror_action.py

@@ -1,8 +1,8 @@
 # LostError
 
 A static analyzer that finds silent failures in LLM apps: errors that are
-caught, dropped or truncated so the user never sees them. CLI first, a GitHub
-Action later. Initial target: FastAPI backends and React/Next.js frontends using
+caught, dropped or truncated so the user never sees them. A CLI, and a
+GitHub Action around it. Initial target: FastAPI backends and React/Next.js frontends using
 the OpenAI and Anthropic SDKs.
 
 See the [README](README.md#status) for current status. Never add fake or placeholder features.
@@ -21,6 +21,8 @@ Reporters. Packages live in `src/losterror/`:
 | `reporters`  | format results; no detection logic               |
 | `engine`     | orchestrates the pipeline                        |
 | `cli`        | Typer commands                                   |
+
+The GitHub Action is `action.yml` plus `action/`, outside the package.
 
 - Layers, high to low: `cli` > `engine` > (`extractors`, `rules`, `reporters`)
   > `parsers` > `core`. The three in brackets do not import each other.
@@ -57,7 +59,8 @@ uv run pre-commit run --all-files
 - Never execute, import or evaluate scanned code. Parse only.
 - Never follow symlinks outside the scanned root. Limit file size and scan time.
 - Mask secrets in every output format.
-- No telemetry and no network calls.
+- No telemetry and no network calls. The one exception: `action/` calls GitHub's
+  API to list changed files and write the pull request comment.
 - Escape scanned content in Markdown and HTML output.
 
 ## Definition of done
