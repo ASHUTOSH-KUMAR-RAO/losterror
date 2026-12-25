@@ -8,6 +8,8 @@ from typing import Any
 
 from pathspec import GitIgnoreSpec
 
+from losterror.core.models import RULES
+
 _MAX_CONFIG_BYTES = 1024 * 1024
 # The config comes from the scanned project, so its limits have limits.
 _MAX_FILE_SIZE_LIMIT = 100 * 1024 * 1024
@@ -25,6 +27,7 @@ class Config:
     exclude: tuple[str, ...] = ()
     max_file_size: int = 1024 * 1024
     parse_timeout_seconds: float = 5
+    disable: tuple[str, ...] = ()
 
 
 def is_unsupported_pattern(pattern: str) -> bool:
@@ -100,4 +103,12 @@ def _build(table: dict[str, Any], name: str, prefix: str) -> Config:
     if type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIMEOUT_SECONDS:
         raise fail("parse_timeout_seconds", "a number above 0 and at most 3600")
 
-    return Config(tuple(exclude), size, timeout)
+    disable = table.get("disable", list(default.disable))
+    if not isinstance(disable, list) or not all(isinstance(r, str) for r in disable):
+        raise fail("disable", "a list of rule IDs")
+    for rule in disable:
+        if rule not in RULES:
+            known_rules = ", ".join(RULES)
+            raise fail("disable", f"rule IDs from {known_rules}, not '{rule}'")
+
+    return Config(tuple(exclude), size, timeout, tuple(disable))

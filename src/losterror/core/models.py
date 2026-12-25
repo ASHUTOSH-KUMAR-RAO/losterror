@@ -88,7 +88,54 @@ class TextStream:
 
 
 @dataclass(frozen=True, slots=True)
+class Snippet:
+    """Source lines around a finding, with secrets masked."""
+
+    start_line: int
+    lines: tuple[str, ...]
+
+
+class Severity(StrEnum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    severity: Severity
+    fix: str  # one line
+
+
+@dataclass(frozen=True, slots=True)
 class Finding:
     location: Location
     rule: str
     message: str
+    snippet: Snippet | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ScanResult:
+    findings: tuple[Finding, ...]
+    skipped: tuple[SkippedFile, ...]
+    scanned: int
+    ignored: int = 0
+    warnings: tuple[str, ...] = ()
+
+
+# Every rule by its ID.
+RULES = {
+    "LE001": Rule(
+        Severity.ERROR,
+        "Send the client an error event from the handler, or re-raise.",
+    ),
+    "LE003": Rule(
+        Severity.WARNING,
+        "Check finish_reason or stop_reason and tell the caller it was cut off.",
+    ),
+}
+
+
+def docs_url(rule: str) -> str:
+    repository = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror"
+    return f"{repository}/blob/main/docs/rules/{rule}.md"

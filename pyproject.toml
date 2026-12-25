@@ -29,6 +29,7 @@ classifiers = [
 dependencies = [
     # Capped: discovery.py relies on the shape of the regexes pathspec builds.
     "pathspec>=1.1.1,<1.2",
+    "rich>=13.8",
     "tree-sitter>=0.27.0",
     "tree-sitter-python>=0.25.0",
     "tree-sitter-typescript>=0.23.2",

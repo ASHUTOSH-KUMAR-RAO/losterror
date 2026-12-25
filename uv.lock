@@ -515,6 +515,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "pathspec" },
+    { name = "rich" },
     { name = "tree-sitter" },
     { name = "tree-sitter-python" },
     { name = "tree-sitter-typescript" },
@@ -538,6 +539,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1,<1.2" },
+    { name = "rich", specifier = ">=13.8" },
     { name = "tree-sitter", specifier = ">=0.27.0" },
     { name = "tree-sitter-python", specifier = ">=0.25.0" },
     { name = "tree-sitter-typescript", specifier = ">=0.23.2" },

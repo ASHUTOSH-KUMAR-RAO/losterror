@@ -223,10 +223,11 @@ def test_cli_reports_and_exits_1(tmp_path: Path) -> None:
     result = runner.invoke(app, ["scan", str(tmp_path)])
 
     assert result.exit_code == 1
-    assert "app.py:18: LE001 " in result.output
+    assert "error LE001 app.py:18" in result.output
     assert "Skipped broken.py: syntax error" in result.output
-    assert "1 finding. Scanned 1 Python file, skipped 1." in result.output
-    assert "create(" not in result.output
+    summary = " ".join(result.output.split())  # it wraps at 80 columns
+    assert "1 finding in 1 file: 1 error (LE001: 1). 0 ignored." in summary
+    assert "Scanned 1 Python file, skipped 1." in summary
 
 
 def test_cli_clean_exits_0(tmp_path: Path) -> None:
@@ -236,7 +237,9 @@ def test_cli_clean_exits_0(tmp_path: Path) -> None:
     result = runner.invoke(app, ["scan", str(tmp_path)])
 
     assert result.exit_code == 0
-    assert result.output == "0 findings. Scanned 1 Python file, skipped 0.\n"
+    assert result.output.endswith(
+        "0 findings. 0 ignored. Scanned 1 Python file, skipped 0.\n"
+    )
 
 
 def test_cli_errors_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
