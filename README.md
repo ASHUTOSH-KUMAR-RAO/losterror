@@ -18,11 +18,20 @@ uv run losterror scan path/to/project
 ```
 
 ```
-app/chat.py:9: LE003 LLM text is streamed without a stop reason check; a cut-off answer looks done
-app/chat.py:14: LE001 OpenAI/Anthropic error is swallowed in a stream; the client is not told
+error LE003 app/chat.py:9
+LLM text is streamed without a stop reason check; a cut-off answer looks done
+   7 │ async def generate():
+   8 │     stream = await client.chat.completions.create(model=MODEL, stream=True)
+>  9 │     async for chunk in stream:
+  10 │         yield chunk.choices[0].delta.content or ""
+Fix: Check finish_reason or stop_reason and tell the caller it was cut off.
+Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md
 
-2 findings. Scanned 12 Python files, skipped 0.
+✗ 1 finding in 1 file (LE003: 1). 0 ignored. Scanned 12 Python files, skipped 0.
 ```
+
+Colour is used on a terminal and left out in pipes or when `NO_COLOR` is set.
+For scripts, `--format json` prints [a versioned JSON document](docs/json-output.md).
 
 | Rule | Finds |
 | ---- | ----- |
@@ -30,6 +39,32 @@ app/chat.py:14: LE001 OpenAI/Anthropic error is swallowed in a stream; the clien
 | [LE003](docs/rules/LE003.md) | LLM text streamed to the caller without checking why it stopped, so a cut-off answer looks complete |
 
 Exit codes: `0` no findings, `1` findings, `2` the scan could not run.
+
+### Silencing a finding
+
+Put a comment on the reported line or on the line above it. The summary counts
+what was ignored.
+
+```python
+# losterror: ignore
+# losterror: ignore[LE003]
+```
+
+To turn a rule off for a project, set it in `losterror.toml`, or under
+`[tool.losterror]` in `pyproject.toml`. An unknown rule ID is an error.
+
+```toml
+disable = ["LE001"]
+```
+
+### Secrets
+
+Source lines are shown with secrets replaced by `****`: keys with a known shape
+(OpenAI, Anthropic, AWS, Google, GitHub, GitLab, Slack, Stripe and others),
+JWTs, private key blocks, `Bearer` and `Basic` values, passwords in URLs, and
+values given to names such as `password`, `token` or `api_key`. Masking works on
+patterns, so a secret of an unknown shape under an ordinary name is not found.
+Check the output before you share it.
 
 LostError only parses your code. It never runs or imports it, and makes no
 network calls.
