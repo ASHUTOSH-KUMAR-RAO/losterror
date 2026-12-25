@@ -133,7 +133,7 @@ def run(env: Mapping[str, str], api: Api = gh_api) -> int:
         f"{len(result.skipped)} file(s) not checked."
     )
 
-    body = markdown.render(_in_repo_paths(result, in_repo))
+    body = markdown.render(_in_repo_paths(result, in_repo), pull_request=bool(pull))
     if summary := env.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as file_:
             file_.write(body)

@@ -10,7 +10,14 @@ from typer.testing import CliRunner
 
 import losterror_action
 from losterror.cli.main import app
-from losterror.core.models import Finding, Location, ScanResult, Snippet
+from losterror.core.models import (
+    Finding,
+    Location,
+    ScanResult,
+    SkippedFile,
+    SkipReason,
+    Snippet,
+)
 from losterror.reporters import markdown
 from losterror.reporters.annotations import annotate
 
@@ -125,7 +132,7 @@ def test_updates_its_comment_when_fixed(tmp_path: Path) -> None:
 
     ((method, url, body),) = github.writes
     assert (method, url) == ("PATCH", f"repos/{REPO}/issues/comments/5")
-    assert "✅ LostError: no silent failures" in body
+    assert "✅ LostError: no silent failures found in this pull request" in body
 
 
 def test_no_comment_when_there_never_was_a_problem(tmp_path: Path) -> None:
@@ -215,9 +222,9 @@ def test_a_push_reports_everything_and_asks_github_nothing(tmp_path: Path) -> No
     assert losterror_action.run(env(tmp_path, event="push"), github) == 1
 
     assert github.writes == []
-    assert "**API error** → `app.py:13`" in (tmp_path / "summary.md").read_text(
-        encoding="utf-8"
-    )
+    summary = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    assert "**API error** → `app.py:13`" in summary
+    assert "pull request" not in summary
 
 
 @pytest.mark.parametrize(
@@ -308,9 +315,13 @@ def test_hostile_text_cannot_add_a_workflow_command() -> None:
 def test_a_long_report_fits_in_a_comment() -> None:
     many = tuple(finding(f"{n}.py", "x" * 500) for n in range(500))
 
-    body = markdown.render(ScanResult(many, (), 500))
+    long = "d/" * 2000 + "x.py"
+    skipped = tuple(SkippedFile(long, SkipReason.TOO_LARGE) for _ in range(50))
+
+    body = markdown.render(ScanResult(many, skipped, 500))
 
     assert len(body) < 65_000
+    assert "d/x.py`: too large" in body
     assert "more." in body
 
 

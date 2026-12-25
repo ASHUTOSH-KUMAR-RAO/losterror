@@ -13,9 +13,10 @@ from losterror.core.models import RULES, Finding, ScanResult, Severity, docs_url
 from losterror.core.secrets import clean, escape
 
 # A comment holds 65536 characters; the rest of the room is for the framing.
-_LIMIT = 60_000
+_LIMIT = 55_000
 _MAX_LINE = 200
 _MAX_SKIPPED = 20
+_MAX_PATH = 300
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,8 +53,8 @@ if stream.get_final_message().stop_reason == "max_tokens":
 }
 
 
-def render(result: ScanResult) -> str:
-    """``result`` holds only what concerns the pull request."""
+def render(result: ScanResult, *, pull_request: bool = True) -> str:
+    """For a pull request, ``result`` holds only what concerns it."""
     findings = sorted(
         result.findings,
         key=lambda f: (
@@ -62,21 +63,21 @@ def render(result: ScanResult) -> str:
             f.location.start_line,
         ),
     )
-    parts = [f"### {_headline(result)}"]
+    where = "this pull request" if pull_request else "the scanned path"
+    parts = [f"### {_headline(result, where)}"]
     size = 0
     for shown, finding in enumerate(findings):
         block = _finding(finding)
         size += len(block)
         if size > _LIMIT:
             parts.append(
-                f"…and {len(findings) - shown} more. The job log annotations and "
-                "`losterror scan` show the rest."
+                f"…and {len(findings) - shown} more. Run `losterror scan` to see all."
             )
             break
         parts.append(block)
     if result.skipped:
         lines = [
-            f"- {_span(clean(s.path))}: {s.reason}"
+            f"- {_span(_path(s.path))}: {s.reason}"
             for s in result.skipped[:_MAX_SKIPPED]
         ]
         if len(result.skipped) > _MAX_SKIPPED:
@@ -89,26 +90,26 @@ def render(result: ScanResult) -> str:
         if result.ignored
         else ""
     )
-    parts.append(
-        "<sub>LostError checks the Python files this pull request changes, "
-        f"one file at a time.{ignored}</sub>"
+    checked = (
+        "the Python files this pull request changes" if pull_request else "Python files"
     )
+    parts.append(f"<sub>LostError checks {checked}, one file at a time.{ignored}</sub>")
     return "\n\n".join(parts) + "\n"
 
 
-def _headline(result: ScanResult) -> str:
+def _headline(result: ScanResult, where: str) -> str:
     count = len(result.findings)
     if count:
         noun = "silent failure" if count == 1 else "silent failures"
-        return f"❌ LostError: {count} {noun} in this pull request"
+        return f"❌ LostError: {count} {noun} in {where}"
     if result.skipped:
         return "⚠️ LostError: nothing found, but some files were not checked"
-    return "✅ LostError: no silent failures in the files this pull request changes"
+    return f"✅ LostError: no silent failures found in {where}"
 
 
 def _finding(finding: Finding) -> str:
     rule, story = RULES[finding.rule], _STORIES[finding.rule]
-    where = _span(f"{clean(finding.location.path)}:{finding.location.start_line}")
+    where = _span(f"{_path(finding.location.path)}:{finding.location.start_line}")
     code = []
     if finding.snippet:
         lines = [escape(line.expandtabs(4)) for line in finding.snippet.lines]
@@ -125,6 +126,12 @@ def _finding(finding: Finding) -> str:
             "</details>",
         ]
     )
+
+
+def _path(path: str) -> str:
+    """Cleaned, and cut from the front so that the file name stays."""
+    path = clean(path)
+    return path if len(path) <= _MAX_PATH else "…" + path[-_MAX_PATH:]
 
 
 def _fence(text: str, at_least: int) -> str:

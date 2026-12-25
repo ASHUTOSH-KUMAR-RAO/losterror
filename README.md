@@ -138,7 +138,7 @@ syntax error, is listed, and the comment does not call the result clean.
 
 On other events, such as `push`, the whole `path` is reported and there is no
 comment. GitHub shows at most 10 error and 10 warning annotations for a step;
-the job summary and comment are not limited that way.
+the job summary and comment hold many more, and say how many did not fit.
 
 ### Permissions
 
@@ -155,8 +155,8 @@ get one. It gives code from a stranger a write token, and the action refuses to
 run on it. If the comment cannot be written for another reason, the job warns
 and does not fail for it.
 
-The token is used for two things, listing the changed files and writing the
-comment. Secrets are masked and scanned text is escaped there, as in the
+LostError uses the token to list the changed files and to write the comment,
+and `astral-sh/setup-uv` uses it to download uv. Secrets are masked and scanned text is escaped there, as in the
 command's output.
 
 A pull request can silence the check, with an ignore comment or by changing

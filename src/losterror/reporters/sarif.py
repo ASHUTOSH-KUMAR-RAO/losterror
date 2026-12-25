@@ -12,7 +12,6 @@ _SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 
 def render(result: ScanResult, version: str) -> str:
     """Paths are relative to the scan root."""
-    messages = {finding.rule: finding.message for finding in result.findings}
     run = {
         "tool": {
             "driver": {
@@ -22,8 +21,7 @@ def render(result: ScanResult, version: str) -> str:
                 "rules": [
                     {
                         "id": rule,
-                        "shortDescription": {"text": messages.get(rule, info.fix)},
-                        "help": {"text": info.fix},
+                        "shortDescription": {"text": info.fix},
                         "helpUri": docs_url(rule),
                         "defaultConfiguration": {"level": str(info.severity)},
                     }
