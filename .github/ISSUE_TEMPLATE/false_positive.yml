@@ -1,0 +1,48 @@
+name: False positive
+description: LostError reported code that is fine.
+title: "False positive: "
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove keys, tokens and private code first.
+  - type: dropdown
+    id: rule
+    attributes:
+      label: Rule
+      options:
+        - LE001
+        - LE003
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest code that is still reported.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What LostError said
+      description: Paste the finding.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is fine
+      description: How does the user learn about the error or the cut-off answer?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LostError version
+      description: Output of losterror --version, or the action tag you use.
+    validations:
+      required: true

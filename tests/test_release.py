@@ -10,8 +10,10 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
 import release
+from losterror.cli.main import app as cli
 
 ROOT = Path(__file__).parent.parent
 REPOSITORY = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror"
@@ -215,3 +217,17 @@ def test_readme_links_work_on_pypi() -> None:
         if link.startswith(f"{REPOSITORY}/blob/main/"):
             path = link.removeprefix(f"{REPOSITORY}/blob/main/").split("#")[0]
             assert (ROOT / path).is_file(), link
+
+
+def test_the_readme_demo_is_real(tmp_path: Path) -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    demo = readme.split("## Demo")[1].split("## Quick start")[0]
+    app, _, shown = re.findall(r"```\w*\n(.*?)```", demo, re.S)[:3]
+    (tmp_path / "app.py").write_text(app, encoding="utf-8")
+
+    result = CliRunner().invoke(cli, ["scan", str(tmp_path)], env={"COLUMNS": "100"})
+
+    assert result.exit_code == 1
+    assert [line.rstrip() for line in result.output.rstrip().splitlines()] == [
+        line.rstrip() for line in shown.rstrip().splitlines()
+    ]
