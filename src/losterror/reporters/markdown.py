@@ -66,8 +66,11 @@ def render(result: ScanResult, *, pull_request: bool = True) -> str:
     where = "this pull request" if pull_request else "the scanned path"
     parts = [f"### {_headline(result, where)}"]
     size = 0
+    # An example is the same for every finding of a rule, so it is shown once.
+    explained: set[str] = set()
     for shown, finding in enumerate(findings):
-        block = _finding(finding)
+        block = _finding(finding, example=finding.rule not in explained)
+        explained.add(finding.rule)
         size += len(block)
         if size > _LIMIT:
             parts.append(
@@ -101,13 +104,15 @@ def _headline(result: ScanResult, where: str) -> str:
     count = len(result.findings)
     if count:
         noun = "silent failure" if count == 1 else "silent failures"
-        return f"❌ LostError: {count} {noun} in {where}"
+        # Warnings alone pass the check by default, so they get no red cross.
+        errors = any(RULES[f.rule].severity is Severity.ERROR for f in result.findings)
+        return f"{'❌' if errors else '⚠️'} LostError: {count} {noun} in {where}"
     if result.skipped:
         return "⚠️ LostError: nothing found, but some files were not checked"
     return f"✅ LostError: no silent failures found in {where}"
 
 
-def _finding(finding: Finding) -> str:
+def _finding(finding: Finding, *, example: bool) -> str:
     rule, story = RULES[finding.rule], _STORIES[finding.rule]
     where = _span(f"{_path(finding.location.path)}:{finding.location.start_line}")
     code = []
@@ -115,15 +120,16 @@ def _finding(finding: Finding) -> str:
         lines = [escape(line.expandtabs(4)) for line in finding.snippet.lines]
         source = dedent("\n".join(line[:_MAX_LINE] for line in lines))
         code += [f"Your code, from line {finding.snippet.start_line}:", _block(source)]
-    code += ["One way to fix it:", _block(story.example)]
+    if example:
+        code += ["One way to fix it:", _block(story.example)]
+    if code:
+        code = ["<details>\n<summary>Show code</summary>", *code, "</details>"]
     return "\n\n".join(
         [
             f"**{story.cause}** → {where} → **{story.lost}** → {story.seen}",
             f"**Fix:** {rule.fix} ([{finding.rule}]({docs_url(finding.rule)}), "
             f"{rule.severity})",
-            "<details>\n<summary>Show code</summary>",
             *code,
-            "</details>",
         ]
     )
 

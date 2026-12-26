@@ -273,6 +273,41 @@ def finding(path: str, *lines: str) -> Finding:
 HOSTILE_PATH = "a`b\n::stop-commands::x, <img src=x> @octocat " + KEY + ".py"
 
 
+def test_the_example_is_shown_once_per_rule() -> None:
+    other = Finding(Location("s.py", 1, 1, 1, 2), "LE001", "m", Snippet(1, ("s",)))
+    two = (finding("a.py", "first"), finding("b.py", "second"), other)
+
+    body = markdown.render(ScanResult(two, (), 3))
+
+    assert body.count("One way to fix it:") == 2  # LE001 and LE003
+    assert body.count("Your code, from line 1:") == 3
+    assert "first" in body
+    assert "second" in body
+    assert body.count("<details>") == body.count("</details>") == 3
+
+
+def test_a_later_finding_without_code_has_no_empty_section() -> None:
+    bare = Finding(Location("b.py", 1, 1, 1, 2), "LE003", "m")
+
+    body = markdown.render(ScanResult((finding("a.py", "x"), bare), (), 2))
+
+    assert body.count("<details>") == 1
+
+
+@pytest.mark.parametrize(
+    ("rules", "mark"),
+    [(["LE003"], "⚠️"), (["LE003", "LE003"], "⚠️"), (["LE003", "LE001"], "❌")],
+)
+def test_the_headline_is_a_cross_only_with_an_error(
+    rules: list[str], mark: str
+) -> None:
+    found = tuple(Finding(Location("a.py", 1, 1, 1, 2), r, "m") for r in rules)
+
+    body = markdown.render(ScanResult(found, (), 1))
+
+    assert body.startswith(f"### {mark} LostError: {len(rules)} silent failure")
+
+
 def test_hostile_text_stays_inside_code_in_markdown() -> None:
     hostile = finding(
         HOSTILE_PATH,
