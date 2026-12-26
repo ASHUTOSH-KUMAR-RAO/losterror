@@ -1,0 +1,1 @@
+✓ 0 findings. 0 ignored. Scanned 1 Python file, skipped 0.
