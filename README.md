@@ -15,17 +15,14 @@ requests.
 
 ## Install
 
-With [uv](https://docs.astral.sh/uv/), from version 0.1.0 on, with no install
-step:
+With [uv](https://docs.astral.sh/uv/), with no install step:
 
 ```sh
 uvx losterror scan .
 ```
 
 Or install it with `pipx install losterror` or `pip install losterror`. It needs
-Python 3.11 or newer. If [PyPI](https://pypi.org/project/losterror/) has no
-release yet, run it from a clone as shown under
-[Development](https://github.com/ASHUTOSH-KUMAR-RAO/losterror#development). What changed in each version is in the
+Python 3.11 or newer. What changed in each version is in the
 [changelog](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/CHANGELOG.md).
 
 ## Usage
@@ -133,8 +130,7 @@ jobs:
       - uses: ASHUTOSH-KUMAR-RAO/losterror@v0
 ```
 
-Until the `v0` tag is published, use a full commit SHA in its place. The action
-does not check out your code, so keep the `actions/checkout` step.
+The action does not check out your code, so keep the `actions/checkout` step.
 
 | Input | Default | Meaning |
 | ----- | ------- | ------- |
