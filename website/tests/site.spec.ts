@@ -92,6 +92,22 @@ test("the hero block grows into the question, and the footer word lands", async 
   expect(right).toBeGreaterThan(width! * 0.96);
 });
 
+for (const [width, height] of [[360, 640], [390, 844]] as const) {
+  test(`the diagram's code is readable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await scrollIn(page, "#story", 0.95);
+    await expect
+      .poll(() => page.locator("#scene [data-line] text").first().evaluate((t: SVGTextElement) => Number(t.getAttribute("font-size")) * t.getScreenCTM()!.a))
+      .toBeGreaterThanOrEqual(10);
+  });
+}
+
+test("the copy button is named by the text it shows", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "uvx losterror scan . Copy", exact: true }).first()).toBeVisible();
+});
+
 test("the page sends security headers and sets no cookies", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");

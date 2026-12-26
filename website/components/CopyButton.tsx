@@ -70,7 +70,7 @@ export function CopyButton() {
 
   return (
     <>
-      <button type="button" className="btn copy" aria-label={`Copy command: ${COMMAND}`} onClick={(e) => void copy(e.currentTarget)}>
+      <button type="button" className="btn copy" aria-label={`${COMMAND} Copy`} onClick={(e) => void copy(e.currentTarget)}>
         <span ref={label}>{COMMAND}</span>
         <b aria-hidden="true">
           <i>Copy</i>

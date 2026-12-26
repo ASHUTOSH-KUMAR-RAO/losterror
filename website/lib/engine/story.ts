@@ -13,10 +13,25 @@ export const STORY = CAPTIONS.map(([, text]) => text).join(" ");
 
 const LAYOUTS = {
   wide: { view: "0 0 1120 400", chat: [10, 40, 330, 300], server: [730, 40, 380, 300], a: [340, 215], b: [730, 215], m: [535, 215], eye: [535, 62], beam: "M513 72H557L660 372H410Z", fall: 1 },
-  tall: { view: "0 0 360 660", chat: [10, 4, 340, 218], server: [10, 420, 340, 236], a: [225, 222], b: [225, 420], m: [225, 321], eye: [70, 321], beam: "M82 303V339L330 410V232Z", fall: 0.32 },
+  tall: { view: "0 0 360 600", chat: [10, 4, 340, 218], server: [10, 322, 340, 274], a: [225, 222], b: [225, 322], m: [225, 272], eye: [70, 272], beam: "M82 254V290L330 320V224Z", fall: 0.32 },
 } as const;
 /* The pieces the reason breaks into: place, offset when broken, spin. */
 const BITS = [0, 1].flatMap((j) => [0, 1, 2, 3, 4].map((i) => [i * 20 - 50, j * 25 - 25, (i - 2) * 30 + (j ? 12 : -9), 80 + ((i * 37 + j * 23) % 60), (i - 2) * 48 + j * 35] as const));
+
+/** A line of code for a phone: indents halved, broken at a space or before a dot. */
+function wrap(line: string) {
+  const pad = (line.length - line.trimStart().length) / 2;
+  const rows: string[] = [];
+  let row = " ".repeat(pad);
+  for (const part of line.trim().split(/(?<= )|(?=\.[a-z_])/)) {
+    if (row.trim() && (row + part).trimEnd().length > 36) {
+      rows.push(row.trimEnd());
+      row = " ".repeat(pad + 2);
+    }
+    row += part;
+  }
+  return [...rows, row];
+}
 
 /** The pinned diagram. `draw` takes scroll progress from 0 to 1. */
 export function story(broken: string[], fixed: string[]) {
@@ -50,8 +65,13 @@ export function story(broken: string[], fixed: string[]) {
       .map((line, row) => `<text x="${cx + 18}" y="${cy + 126 + row * 23}" font-size="18" fill="#1A1718">${line.split(" ").map((w) => `<tspan data-word="${word++}">${w} </tspan>`).join("")}</text>`)
       .join("");
     // Fixed lines in file order; the added ones stay hidden until the fix.
+    const tall = layout === LAYOUTS.tall;
     const source = fixed
-      .map((line) => `<g data-line><rect x="${sx + 8}" width="${sw - 16}" height="19" opacity="0"/><text x="${sx + 16}" font-size="10.5" fill="#CDC2C4" xml:space="preserve" style="font-stretch:75%" font-family="${mono.replace(/"/g, "'")}">${escape(line)}</text></g>`)
+      .map((line) => {
+        const rows = tall ? wrap(line) : [line];
+        const texts = rows.map((row) => `<text x="${sx + 16}" font-size="10.5" fill="#CDC2C4" xml:space="preserve" style="font-stretch:75%" font-family="${mono.replace(/"/g, "'")}">${escape(row)}</text>`);
+        return `<g data-line><rect x="${sx + 8}" width="${sw - 16}" height="${rows.length * 19}" opacity="0"/>${texts.join("")}</g>`;
+      })
       .join("");
     svg.setAttribute("viewBox", layout.view);
     svg.innerHTML = `<path d="M${ax} ${ay}L${bx} ${by}" stroke="#5A4F52" stroke-width="4" stroke-dasharray="4 13" stroke-linecap="round"/><path id="bm" d="${layout.beam}" fill="#FFA8C5"/>
@@ -67,9 +87,9 @@ export function story(broken: string[], fixed: string[]) {
     words = $$<SVGElement>("[data-word]", svg);
     code = $$<SVGElement>("[data-line]", svg);
     // Set the code as large as the longest real line allows.
-    const texts = code.map((line) => line.lastElementChild as SVGTextElement);
+    const texts = $$<SVGTextElement>("[data-line] text", svg);
     const widest = Math.max(...texts.map((t) => t.getComputedTextLength()));
-    const size = Math.min(13, (10.5 * (sw - 28)) / widest);
+    const size = Math.min(tall ? 14.5 : 13, (10.5 * (sw - 28)) / widest);
     texts.forEach((t) => t.setAttribute("font-size", size.toFixed(2)));
     last = -1;
   }
@@ -95,15 +115,18 @@ export function story(broken: string[], fixed: string[]) {
 
     const found = E(p, 0.71, 0.76) * (1 - E(p, 0.83, 0.87));
     const fix = E(p, 0.77, 0.82);
-    let row = 0;
+    // Rows above each line: all of them, and those there before the fix.
+    let all = 0;
+    let old = 0;
     code.forEach((line, i) => {
       const isNew = added.includes(fixed[i]!);
       const flagged = fixed[i]!.includes("async for");
-      const y = sy + 66 + (isNew ? i : row) * 19 + (isNew ? 0 : (i - row) * 19 * fix);
-      if (!isNew) row++;
-      const [box, text] = [line.firstElementChild!, line.lastElementChild!];
-      at(box, { y: y - 13, fill: isNew ? "#7CC7C9" : "#FF6A3D", opacity: isNew ? fix : flagged ? found : 0 });
-      at(text, { y, fill: (isNew && fix > 0.5) || (flagged && found > 0.5) ? "#1A1718" : "#CDC2C4", opacity: isNew ? fix : 1 });
+      const [box, ...texts] = [...line.children] as SVGElement[];
+      const y = sy + 66 + (isNew ? all : old + (all - old) * fix) * 19;
+      all += texts.length;
+      if (!isNew) old += texts.length;
+      at(box!, { y: y - 13, fill: isNew ? "#7CC7C9" : "#FF6A3D", opacity: isNew ? fix : flagged ? found : 0 });
+      texts.forEach((text, k) => at(text, { y: y + k * 19, fill: (isNew && fix > 0.5) || (flagged && found > 0.5) ? "#1A1718" : "#CDC2C4", opacity: isNew ? fix : 1 }));
     });
 
     const tall = layout === LAYOUTS.tall;
