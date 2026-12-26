@@ -17,7 +17,7 @@ function loop(source: string): string[] {
 export function samples() {
   const broken = loop(read("broken/app.py"));
   const fixed = loop(read("fixed/app.py"));
-  const report = read("output/broken.txt").split("\n");
+  const report = read("output/project.txt").split("\n");
   const findings = report.flatMap((line, i) =>
     /^(warning|error) LE\d/.test(line) ? [{ head: line, message: report[i + 1] ?? "" }] : [],
   );

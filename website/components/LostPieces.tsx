@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { REDUCED } from "@/lib/motion";
+import { plus } from "@/lib/engine/plus";
+const REDUCED = "(prefers-reduced-motion: reduce)";
 
 const PIECES = [
   ["4", 1, "#FFA8C5", "#1A1718"], ["0", 1, "#FF6A3D", "#1A1718"], ["4", 1, "#F3ECEC", "#1A1718"],
-  ["L", 0.5, "#352D2F", "#FFA8C5"], ["O", 0.5, "#FFA8C5", "#1A1718"], ["S", 0.5, "#352D2F", "#F3ECEC"],
-  ["T", 0.5, "#F3ECEC", "#1A1718"], ["?", 0.42, "#FF6A3D", "#1A1718"], ["{", 0.36, "#352D2F", "#FFA8C5"],
+  ["L", 0.5, "#352D2F", "#FFA8C5"], ["O", 0.5, "#FFA8C5", "#1A1718"], ["S", 0.5, "#7CC7C9", "#1A1718"],
+  ["T", 0.5, "#352D2F", "#F3ECEC"], ["?", 0.42, "#FF6A3D", "#1A1718"], ["{", 0.36, "#352D2F", "#FFA8C5"],
   ["}", 0.36, "#352D2F", "#FFA8C5"], ["<", 0.36, "#F3ECEC", "#1A1718"], [">", 0.36, "#F3ECEC", "#1A1718"],
+  [";", 0.3, "#7CC7C9", "#1A1718"], ["!", 0.3, "#FF6A3D", "#1A1718"],
 ] as const;
 
 /** Blocks that fall, stack and can be thrown about. */
 export function LostPieces({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -21,19 +24,20 @@ export function LostPieces({ children }: { children: ReactNode }) {
     const still = matchMedia(REDUCED).matches;
     let W = host.clientWidth;
     let H = host.clientHeight;
-    const unit = Math.min(W / 4.4, H * 0.24, 210);
+    const unit = Math.min(W / 4.4, H * 0.3, 230);
     let held: { i: number; x: number; y: number } | null = null;
+    const pattern = plus(canvas.current!, still);
 
     const bodies = PIECES.map(([char, scale, bg, fg], i) => {
       const s = unit * scale;
       const e = document.createElement("div");
-      e.className = "piece";
+      e.className = "body";
       e.textContent = char;
       e.style.cssText = `width:${s}px;height:${s}px;background:${bg};color:${fg};font-size:${s * 0.78}px`;
       host.append(e);
       const b = {
         e, s,
-        x: W * (i < 3 ? 0.2 + i * 0.3 : 0.08 + ((i * 0.37) % 1) * 0.84),
+        x: W * (i < 3 ? 0.22 + i * 0.28 : 0.08 + ((i * 0.37) % 1) * 0.84),
         y: still ? H - s / 2 - (i > 2 ? unit * 1.05 : 0) : -s - i * 70,
         vx: still ? 0 : (Math.random() - 0.5) * 4,
         vy: 0,
@@ -42,6 +46,7 @@ export function LostPieces({ children }: { children: ReactNode }) {
       };
       e.onpointerdown = (v) => {
         e.setPointerCapture(v.pointerId);
+        e.style.zIndex = "5";
         held = { i, x: v.clientX, y: v.clientY };
         b.vx = b.vy = 0;
       };
@@ -56,7 +61,10 @@ export function LostPieces({ children }: { children: ReactNode }) {
         held = { i, x: v.clientX, y: v.clientY };
         if (still) paint();
       };
-      e.onpointerup = e.onpointercancel = () => (held = null);
+      e.onpointerup = e.onpointercancel = () => {
+        held = null;
+        e.style.zIndex = "";
+      };
       return b;
     });
 
@@ -120,9 +128,12 @@ export function LostPieces({ children }: { children: ReactNode }) {
       last = t;
       for (; owed >= 16; owed -= 16) step();
       paint();
+      pattern.draw(t, 0);
     }
-    if (still) paint();
-    else frame = requestAnimationFrame(loop);
+    if (still) {
+      paint();
+      pattern.draw(0, 0);
+    } else frame = requestAnimationFrame(loop);
 
     const resized = () => {
       W = host.clientWidth;
@@ -133,6 +144,7 @@ export function LostPieces({ children }: { children: ReactNode }) {
     addEventListener("resize", resized);
     return () => {
       cancelAnimationFrame(frame);
+      pattern.stop();
       removeEventListener("resize", resized);
       bodies.forEach((b) => b.e.remove());
     };
@@ -140,12 +152,15 @@ export function LostPieces({ children }: { children: ReactNode }) {
 
   return (
     <main id="main" className="nf">
+      <canvas ref={canvas} id="plus" aria-hidden="true" />
       <div ref={box} className="absolute inset-0" aria-hidden="true" />
-      <div className="wrap pointer-events-none relative z-10 pt-[clamp(28px,6vh,70px)] [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-        {children}
-        <button type="button" className="btn ml-3 max-[420px]:mt-3 max-[420px]:ml-0" onClick={() => setRound(round + 1)}>
-          Throw them again
-        </button>
+      <div className="msg">
+        <div className="wrap">
+          {children}
+          <button type="button" className="btn ml-3 max-[420px]:mt-3 max-[420px]:ml-0" onClick={() => setRound(round + 1)}>
+            Throw them again
+          </button>
+        </div>
       </div>
     </main>
   );

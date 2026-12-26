@@ -6,7 +6,8 @@ import { Hero } from "@/components/Hero";
 import { Privacy } from "@/components/Privacy";
 import { PullRequest } from "@/components/PullRequest";
 import { Rules } from "@/components/Rules";
-import { SmoothScroll } from "@/components/SmoothScroll";
+import { Running } from "@/components/Running";
+import { Scenes } from "@/components/Scenes";
 import { Story } from "@/components/Story";
 import { samples } from "@/lib/samples";
 
@@ -14,18 +15,20 @@ export default function Home() {
   const { broken, fixed, findings, summary, workflow } = samples();
   return (
     <>
-      <SmoothScroll />
+      <canvas id="plus" aria-hidden="true" />
       <main id="main">
         <Hero />
-        <Story broken={broken} fixed={fixed} finding={findings[0]!} />
+        <Story />
         <BeforeAfter broken={broken} fixed={fixed} />
+        <Running />
         <Rules findings={findings} />
-        <Privacy findings={findings} summary={summary} />
+        <Privacy broken={broken} summary={summary} />
         <PullRequest workflow={workflow} />
         <Faq />
         <End />
       </main>
       <Footer />
+      <Scenes broken={broken} fixed={fixed} />
     </>
   );
 }

@@ -151,7 +151,7 @@ jobs:
         env:
           COLUMNS: "100"
         run: |
-          for sample in broken fixed; do
+          for sample in broken fixed project; do
             (cd "samples/$sample" && { uvx losterror@0.1.0 scan . || [[ $? == 1 ]]; }) |
               diff -Z "samples/output/$sample.txt" -
           done

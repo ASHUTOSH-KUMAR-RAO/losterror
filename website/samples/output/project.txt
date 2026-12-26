@@ -1,0 +1,27 @@
+warning LE003 app.py:19
+If the model hits its token limit, your user gets half an answer that looks complete
+
+  18 │     )
+> 19 │     async for chunk in stream:
+  20 │         yield chunk.choices[0].delta.content or ""
+  21 │ except Exception as e:
+  22 │     logger.error(e)
+
+Fix: Check finish_reason or stop_reason and tell the caller it was cut off.
+Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md
+
+error LE001 app.py:21
+OpenAI/Anthropic error is swallowed in a stream; the client is not told
+
+  20 │             yield chunk.choices[0].delta.content or ""
+> 21 │     except Exception as e:
+  22 │         logger.error(e)
+  23 │
+  24 │
+  25 │ @app.post("/chat")
+
+Fix: Send the client an error event from the handler, or re-raise.
+Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE001.md
+
+✗ 2 findings in 1 file: 1 error, 1 warning (LE001: 1, LE003: 1). 0 ignored. Scanned 7 Python files
+(6 not parsed), skipped 0.
