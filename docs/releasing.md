@@ -25,11 +25,16 @@ anywhere: PyPI and TestPyPI trust the workflow itself (Trusted Publishing).
 
 2. In the repository's environment settings, `testpypi` and `pypi` are limited
    to tags matching `v*.*.*`, and `pypi` has a required reviewer.
+3. A tag ruleset, "Version tags: admin only", lets only repository admins create,
+   move or delete tags matching `v*`. It leaves out `v0`, so that the workflow
+   can move it.
 
 ## Release
 
 1. In a pull request, set `version` in `pyproject.toml`, run `uv lock`, and add a
-   `## [X.Y.Z] - YYYY-MM-DD` entry to `CHANGELOG.md` with that day's date.
+   `## [X.Y.Z] - YYYY-MM-DD` entry to `CHANGELOG.md` with that day's date. Before `1.0.0`, also add
+   `refs/tags/v1` to the tag ruleset's exclusions, or `major-tag` cannot create
+   `v1`.
 2. Merge it and wait for CI on `main` to pass.
 3. Tag that commit and push only the tag:
 
