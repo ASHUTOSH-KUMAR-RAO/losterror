@@ -34,6 +34,9 @@ uv run lint-imports
 uv run pytest
 ```
 
+The website in `website/` has its own checks: see
+[website/README.md](website/README.md).
+
 ## Pull requests
 
 - Open an issue first for a new rule or a large change.

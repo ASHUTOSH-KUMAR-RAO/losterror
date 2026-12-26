@@ -24,6 +24,9 @@ Reporters. Packages live in `src/losterror/`:
 
 The GitHub Action is `action.yml` plus `action/`, outside the package.
 
+The website is `website/` (Next.js), also outside the package. Its commands are
+in [website/README.md](website/README.md).
+
 - Layers, high to low: `cli` > `engine` > (`extractors`, `rules`, `reporters`)
   > `parsers` > `core`. The three in brackets do not import each other.
 - `rules` and `reporters` never import `parsers`.

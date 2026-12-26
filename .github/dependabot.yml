@@ -12,6 +12,16 @@ updates:
       prefix: build
     labels: [dependencies]
 
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: build
+    labels: [dependencies]
+
   # Covers action.yml as well as the workflows.
   - package-ecosystem: github-actions
     directory: /
