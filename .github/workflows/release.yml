@@ -55,7 +55,7 @@ jobs:
       - run: uv run --no-sync mypy
       - run: uv run --no-sync lint-imports
 
-  # The same systems and versions as CI runs on main.
+  # All that CI runs on main, and the weekly macOS run.
   test:
     needs: check
     name: test (${{ matrix.os }}, ${{ matrix.python }})

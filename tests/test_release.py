@@ -197,14 +197,16 @@ def test_every_action_is_pinned_to_a_commit() -> None:
     assert [u for u in used if not re.fullmatch(r"\S+@[0-9a-f]{40} # v\S+", u)] == []
 
 
-def test_a_release_tests_all_that_main_tests() -> None:
+def test_a_release_tests_all_that_main_and_the_weekly_run_test() -> None:
     def matrix(name: str) -> set[tuple[str, str]]:
         text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
         pair = r'\{ ?"?os"?: "?([\w-]+)"?, "?python"?: "([\d.]+)" ?\}'
         return set(re.findall(pair, text))
 
     assert len(matrix("release.yml")) == 7
-    assert matrix("release.yml") == matrix("ci.yml")
+    assert matrix("release.yml") == matrix("ci.yml") | matrix("macos.yml")
+    # macOS runners are scarce, so no push may wait for one.
+    assert not any("macos" in os for os, _ in matrix("ci.yml"))
 
 
 def test_readme_links_work_on_pypi() -> None:
