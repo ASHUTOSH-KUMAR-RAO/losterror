@@ -1,0 +1,38 @@
+name: Missed bug
+description: A silent failure that LostError did not report.
+title: "Missed bug: "
+labels: ["missed-bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove keys, tokens and private code first.
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest code that fails silently. A link to public code works too.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: What the user sees
+      description: What goes wrong, and why does nobody notice?
+    validations:
+      required: true
+  - type: input
+    id: sdk
+    attributes:
+      label: SDK and framework
+      description: For example, openai 2.x with FastAPI StreamingResponse.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LostError version
+      description: Output of losterror --version, or the action tag you use.
+    validations:
+      required: true
