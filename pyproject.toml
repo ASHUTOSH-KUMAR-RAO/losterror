@@ -60,7 +60,7 @@ packages = ["src/losterror"]
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "action"]
 
 [tool.ruff.lint]
 select = ["B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
@@ -71,11 +71,13 @@ select = ["B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "tests"]
+files = ["src", "tests", "action"]
+mypy_path = "action"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
+pythonpath = ["action"]
 addopts = [
   "--strict-config",
   "--strict-markers",

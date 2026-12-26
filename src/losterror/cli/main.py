@@ -14,6 +14,7 @@ from losterror.core.config import ConfigError
 from losterror.core.secrets import clean
 from losterror.engine.scan import scan as run_scan
 from losterror.reporters import json as json_reporter
+from losterror.reporters import sarif as sarif_reporter
 from losterror.reporters import text as text_reporter
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -22,6 +23,7 @@ app = typer.Typer(no_args_is_help=True, add_completion=False)
 class Format(StrEnum):
     TEXT = "text"
     JSON = "json"
+    SARIF = "sarif"
 
 
 def _print_version(value: bool) -> None:
@@ -71,6 +73,8 @@ def scan(
         typer.echo(f"warning: {clean(warning)}", err=True)
     if output is Format.JSON:
         typer.echo(json_reporter.render(result, version("losterror")))
+    elif output is Format.SARIF:
+        typer.echo(sarif_reporter.render(result, version("losterror")))
     else:
         # A redirected stream on Windows may be cp1252, which lacks characters
         # that source code can hold.
