@@ -10,12 +10,28 @@ or partial answer as if nothing went wrong.
 
 ## Status
 
-**Early development.** `losterror scan` works, with two rules for Python. It
-is not published to PyPI. A [GitHub Action](#github-action) runs it on pull
+**Early development.** `losterror scan` works, with two rules for Python. A [GitHub Action](https://github.com/ASHUTOSH-KUMAR-RAO/losterror#github-action) runs it on pull
 requests.
 
+## Install
+
+With [uv](https://docs.astral.sh/uv/), from version 0.1.0 on, with no install
+step:
+
 ```sh
-uv run losterror scan path/to/project
+uvx losterror scan .
+```
+
+Or install it with `pipx install losterror` or `pip install losterror`. It needs
+Python 3.11 or newer. If [PyPI](https://pypi.org/project/losterror/) has no
+release yet, run it from a clone as shown under
+[Development](https://github.com/ASHUTOSH-KUMAR-RAO/losterror#development). What changed in each version is in the
+[changelog](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/CHANGELOG.md).
+
+## Usage
+
+```sh
+losterror scan path/to/project
 ```
 
 ```
@@ -33,14 +49,14 @@ Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003
 ```
 
 Colour is used on a terminal and left out in pipes or when `NO_COLOR` is set.
-For scripts, `--format json` prints [a versioned JSON document](docs/json-output.md).
+For scripts, `--format json` prints [a versioned JSON document](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/json-output.md).
 `--format sarif` prints SARIF 2.1.0 with paths relative to the scanned directory,
 so scan the repository root if you upload it to GitHub code scanning.
 
 | Rule | Severity | Finds |
 | ---- | -------- | ----- |
-| [LE001](docs/rules/LE001.md) | error | An OpenAI or Anthropic error swallowed inside a FastAPI stream |
-| [LE003](docs/rules/LE003.md) | warning | LLM text streamed to the caller without checking why it stopped, so a cut-off answer looks complete |
+| [LE001](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE001.md) | error | An OpenAI or Anthropic error swallowed inside a FastAPI stream |
+| [LE003](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md) | warning | LLM text streamed to the caller without checking why it stopped, so a cut-off answer looks complete |
 
 Exit codes: `0` no findings, `1` findings of either severity, `2` the scan could
 not run.
@@ -79,8 +95,8 @@ LostError only parses your code. It never runs or imports it, and the
 
 Each rule reports only what it can prove from a single file, so a clean result
 does not mean there are no silent failures. See what
-[LE001](docs/rules/LE001.md#not-found-yet) and
-[LE003](docs/rules/LE003.md#not-found-yet) do not find yet. Files that
+[LE001](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE001.md#not-found-yet) and
+[LE003](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md#not-found-yet) do not find yet. Files that
 cannot be parsed are listed as skipped and do not change the exit code.
 
 A file is parsed only if its text spells what a rule needs, such as `yield` and
@@ -179,10 +195,11 @@ cd losterror
 uv sync
 uv run pre-commit install
 uv run losterror --version
+uv run losterror scan path/to/project
 ```
 
-The commands for checking your changes are in [CLAUDE.md](CLAUDE.md).
+The commands for checking your changes are in [CLAUDE.md](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/CLAUDE.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/LICENSE)

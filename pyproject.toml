@@ -39,6 +39,7 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror"
 Issues = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror/issues"
+Changelog = "https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/CHANGELOG.md"
 
 [project.scripts]
 losterror = "losterror.cli.main:app"
@@ -60,7 +61,7 @@ packages = ["src/losterror"]
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-src = ["src", "tests", "action"]
+src = ["src", "tests", "action", "scripts"]
 
 [tool.ruff.lint]
 select = ["B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
@@ -71,13 +72,13 @@ select = ["B", "C4", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["src", "tests", "action"]
-mypy_path = "action"
+files = ["src", "tests", "action", "scripts"]
+mypy_path = "action:scripts"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
-pythonpath = ["action"]
+pythonpath = ["action", "scripts"]
 addopts = [
   "--strict-config",
   "--strict-markers",
