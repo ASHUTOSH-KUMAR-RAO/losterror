@@ -1,6 +1,7 @@
 """The release checks, and what the workflows and the README promise."""
 
 import hashlib
+import html
 import json
 import re
 import shutil
@@ -223,8 +224,8 @@ def test_readme_links_work_on_pypi() -> None:
 
 def test_the_readme_demo_is_real(tmp_path: Path) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    demo = readme.split("## Demo")[1].split("## Quick start")[0]
-    app, _, shown = re.findall(r"```\w*\n(.*?)```", demo, re.S)[:3]
+    demo = readme.split("<summary>")[1].split("</details>")[0]
+    app, _, shown = re.findall(r"```\w*\n(.*?)```", demo, re.S)
     (tmp_path / "app.py").write_text(app, encoding="utf-8")
 
     result = CliRunner().invoke(cli, ["scan", str(tmp_path)], env={"COLUMNS": "100"})
@@ -233,3 +234,68 @@ def test_the_readme_demo_is_real(tmp_path: Path) -> None:
     assert [line.rstrip() for line in result.output.rstrip().splitlines()] == [
         line.rstrip() for line in shown.rstrip().splitlines()
     ]
+
+
+def test_the_readme_fix_fixes_the_readme_app(tmp_path: Path) -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    part = readme.split("## Before and after")[1]
+    before, after, app = re.findall(r"```python\n(.*?)```", part, re.S)[:3]
+    assert before in app
+    (tmp_path / "app.py").write_text(app.replace(before, after), encoding="utf-8")
+
+    result = CliRunner().invoke(cli, ["scan", str(tmp_path)])
+
+    assert result.exit_code == 0
+    assert "0 findings. 0 ignored." in result.output
+    assert "`0 findings. 0 ignored. Scanned 1 Python file, skipped 0.`" in readme
+
+
+def test_the_readme_animation_shows_the_real_scan() -> None:
+    svg = (ROOT / ".github/readme/demo.svg").read_text(encoding="utf-8")
+    shown = html.unescape(svg.split("<desc>")[1].split("</desc>")[0])
+    sample = ROOT / "website/samples/broken"
+
+    real = CliRunner().invoke(cli, ["scan", str(sample)], env={"COLUMNS": "46"})
+
+    # The terminal wraps lines, so only the words are compared.
+    assert shown.split() == real.output.split()
+
+
+def test_readme_images_have_alt_text_and_exist() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    images = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", readme)
+    tags = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', readme)
+    assert len(tags) == readme.count("<img")
+    images += [(alt, source) for source, alt in tags]
+    raw = f"{REPOSITORY.replace('github.com', 'raw.githubusercontent.com')}/main/"
+
+    for alt, source in images:
+        assert alt, source
+        assert source.startswith("https://"), source
+        if source.startswith(raw):
+            assert (ROOT / source.removeprefix(raw)).is_file(), source
+    assert sum(source.startswith(raw) for _, source in images) == 4
+
+
+def test_old_readme_anchors_still_work() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^##+ (.+)$", readme, re.M)
+    anchors = {title.lower().replace(" ", "-") for title in headings}
+    anchors |= set(re.findall(r'<a name="([^"]+)">', readme))
+
+    assert anchors >= {
+        "status",
+        "demo",
+        "quick-start",
+        "what-it-catches",
+        "limits",
+        "github-action",
+        "what-you-see",
+        "permissions",
+        "output-and-options",
+        "silencing-a-finding",
+        "secrets",
+        "documentation",
+        "contributing",
+        "license",
+    }
