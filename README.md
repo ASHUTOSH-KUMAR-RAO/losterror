@@ -168,6 +168,31 @@ On a pull request it reports on the files that change, as annotations, a job
 summary and one comment. [GitHub Action](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md) covers the inputs,
 permissions, forks and what you see.
 
+### What you see
+
+Annotations, a job summary and one comment:
+[what you see](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md#what-you-see).
+
+### Permissions
+
+`contents: read` and `pull-requests: write`:
+[why, and what forks get](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md#permissions).
+
+## Output and options
+
+Text, JSON and SARIF, and the exit codes:
+[output formats](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md).
+
+### Silencing a finding
+
+`# losterror: ignore[LE003]` on or above the reported line:
+[ignoring a finding](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/ignoring.md).
+
+### Secrets
+
+Source lines are shown with known secrets masked:
+[what is masked](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md#secrets).
+
 ## Documentation
 
 - [Install](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/install.md) and [quick start](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/quick-start.md)

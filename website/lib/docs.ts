@@ -64,15 +64,17 @@ function target(href: string, file: string): string | null {
 
 export type Heading = { depth: number; id: string; text: string };
 
-export function render(path: string) {
-  const page = PAGES.find((p) => p[1] === path);
-  if (!page) return null;
-  const file = page[2];
-  const source = read(file);
+/** `source`, the text of `file`, as safe HTML. */
+export function toHtml(source: string, file: string) {
   const headings: Heading[] = [];
   const used = new Map<string, number>();
 
   const marked = new Marked({
+    // After a literal <pre>, <a> or <style>, marked emits the text that follows
+    // as it is. Text is always escaped here.
+    walkTokens: (token) => {
+      if (token.type === "text") token.escaped = false;
+    },
     renderer: {
       heading({ tokens, depth, text }: Tokens.Heading) {
         const name = plain(text);
@@ -92,13 +94,23 @@ export function render(path: string) {
         return `<div class="code"><button type="button" data-copy>Copy</button><pre tabindex="0"><code${lang ? ` class="language-${escape(lang)}"` : ""}>${escape(text)}</code></pre></div>\n`;
       },
       html: ({ text }: Tokens.HTML | Tokens.Tag) => escape(text),
+      // No page has a picture, and one could load from anywhere: the words only.
+      image: ({ text }: Tokens.Image) => escape(text),
     },
     hooks: {
       postprocess: (html: string) => html.replace(/<table>/g, '<div class="scroll" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>"),
     },
   });
 
-  const html = marked.parse(source, { async: false });
+  return { html: marked.parse(source, { async: false }), headings };
+}
+
+export function render(path: string) {
+  const page = PAGES.find((p) => p[1] === path);
+  if (!page) return null;
+  const file = page[2];
+  const source = read(file);
+  const { html, headings } = toHtml(source, file);
   const title = plain(/^# (.+)$/m.exec(source)![1]!);
   // The first paragraph that says something about the page.
   const lead = plain(

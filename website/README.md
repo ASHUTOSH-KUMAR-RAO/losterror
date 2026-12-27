@@ -1,7 +1,8 @@
 # LostError website
 
-The home page and the 404 page. Next.js, statically rendered: no backend, no
-tracking, no cookies. It needs Node 22 or newer.
+The home page, the documentation, the rules, the changelog and the 404 page.
+Next.js, statically rendered: no backend, no tracking, no cookies. It needs Node
+22 or newer.
 
 ```sh
 cd website
@@ -20,6 +21,12 @@ npm run build
 npx playwright install chromium   # once
 npm test                          # tests the last build
 ```
+
+## Reading pages
+
+The documentation, rule and changelog pages are the repository's own Markdown,
+rendered at build time by `lib/docs.ts`; `PAGES` there lists them. Raw HTML in a
+file is shown as text, and images as their alt text.
 
 ## What the pages show
 
