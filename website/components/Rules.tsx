@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Samples } from "@/lib/samples";
-import { REPO } from "@/lib/site";
 import { Lines } from "./Lines";
 
 const answer = "To cancel your plan, open Settings, choose Billing, and then".split(" ");
@@ -12,7 +11,7 @@ export function Rules({ findings }: { findings: Samples["findings"] }) {
       <article className={`card c${i + 1}`} style={{ "--i": i } as React.CSSProperties}>
         <div className="t">
           {found ? (
-            <a className="mono" href={`${REPO}/blob/main/docs/rules/${id}.md`}>{id}</a>
+            <a className="mono" href={`/rules/${id}`}>{id}</a>
           ) : (
             <span className="mono">
               {id} <span className="planned">Planned</span>

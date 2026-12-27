@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { REPO } from "@/lib/site";
 import { CodeEye } from "./CodeEye";
 
 const COLUMNS = [
-  ["Product", [["How it works", "#story"], ["Rules", "#rules"], ["GitHub Action", "#action"], ["Questions", "#faq"]]],
-  ["Project", [["GitHub", REPO], ["Changelog", `${REPO}/blob/main/CHANGELOG.md`], ["Report an issue", `${REPO}/issues/new/choose`]]],
+  ["Product", [["How it works", "/#story"], ["Docs", "/docs"], ["Rules", "/rules"], ["GitHub Action", "/docs/github-action"], ["Questions", "/#faq"]]],
+  ["Project", [["GitHub", REPO], ["Changelog", "/changelog"], ["Report an issue", `${REPO}/issues/new/choose`]]],
 ] as const;
 /* The angle each letter falls in at. */
 const TILT = [-24, 18, -14, 30, -20, 16, -28, 0, 22];
@@ -22,10 +23,10 @@ export function Footer() {
               ))}
             </nav>
           ))}
-          <a className="lostpg" href="/404">
+          <Link className="lostpg" href="/404" prefetch={false}>
             <b>404</b>
             <span>Visit the page that got lost</span>
-          </a>
+          </Link>
         </div>
       </div>
       <div className="word" id="word" aria-hidden="true">

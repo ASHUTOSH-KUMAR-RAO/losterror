@@ -23,7 +23,7 @@ LostError reads code it does not trust, so these are vulnerabilities:
 - Scanning a project runs, imports or evaluates its code.
 - A symlink or path makes the scanner read outside the scanned directory.
 - A secret appears unmasked in output, where its shape or name is one the
-  [README](README.md#secrets) says is masked.
+  [documentation](docs/output-formats.md#secrets) says is masked.
 - Scanned text breaks out of its place in a Markdown comment, job summary or
   annotation.
 - The GitHub Action misuses or leaks its token.
