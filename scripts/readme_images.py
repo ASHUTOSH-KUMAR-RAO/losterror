@@ -332,7 +332,8 @@ def demo(mono: Face, strong: Face) -> None:
         "</style>\n"
     )
     # The words of the run, so a test can hold the picture to the scanner.
-    words = re.sub(r"\x1b\[[\d;]*m|[ ]+$", "", output, flags=re.M)
+    words = re.sub(r"\x1b\[[\d;]*m", "", output)
+    words = "\n".join(line.rstrip() for line in words.split("\n"))
     svg.save("demo.svg", f"<desc>{escape(words)}</desc>\n{css}")
 
 

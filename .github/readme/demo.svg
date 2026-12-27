@@ -5,13 +5,13 @@ If the model hits its token limit, your user
 gets half an answer that looks complete
 
   18 │     )
-&gt; 19 │     async for chunk in stream:         
+&gt; 19 │     async for chunk in stream:
   20 │         yield
        chunk.choices[0].delta.content or ""
   21 │ except Exception as e:
   22 │     logger.error(e)
 
-Fix: Check finish_reason or stop_reason and 
+Fix: Check finish_reason or stop_reason and
 tell the caller it was cut off.
 Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md
 
@@ -21,13 +21,13 @@ stream; the client is not told
 
   20 │             yield
        chunk.choices[0].delta.content or ""
-&gt; 21 │     except Exception as e:             
+&gt; 21 │     except Exception as e:
   22 │         logger.error(e)
-  23 │ 
-  24 │ 
+  23 │
+  24 │
   25 │ @app.post("/chat")
 
-Fix: Send the client an error event from the 
+Fix: Send the client an error event from the
 handler, or re-raise.
 Docs: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE001.md
 
