@@ -174,7 +174,7 @@ summary and one comment:
 
 <a name="what-you-see"></a>
 
-<img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/pr-comment.png" width="540" alt="A pull request comment by github-actions: LostError found 2 silent failures. An API error at app.py:31 is swallowed, and a token limit at summary.py:16 is dropped. Each has a suggested fix.">
+<img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/pr-comment.png" width="440" alt="A pull request comment by github-actions: LostError found 2 silent failures. An API error at app.py:31 is swallowed, and a token limit at summary.py:16 is dropped. Each has a suggested fix.">
 
 <a name="permissions"></a>
 
