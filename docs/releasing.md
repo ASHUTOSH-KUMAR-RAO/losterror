@@ -48,6 +48,10 @@ anywhere: PyPI and TestPyPI trust the workflow itself (Trusted Publishing).
    is the one you meant, then approve. Rejecting stops the release with nothing
    on PyPI.
 5. Afterwards, try it: `uvx losterror@0.1.1 --version`.
+6. In a pull request, set the GitHub Action pin in [upgrading.md](upgrading.md)
+   to the full commit of the new tag, printed by `git rev-parse v0.1.1^{commit}`.
+   That commit exists only after the release pull request is merged, so the
+   release pull request pins the tag's name instead.
 
 ## A run that failed
 
