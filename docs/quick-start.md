@@ -60,8 +60,9 @@ Scan again. The command exits with code `0`:
 ✓ 0 findings. 0 ignored. Scanned 1 Python file, skipped 0.
 ```
 
-A clean result means no rule matched. It does not mean there are no silent
-failures: see the [limits](limits.md).
+> [!NOTE]
+> A clean result means no rule matched. It does not mean there are no silent
+> failures: see the [limits](limits.md).
 
 ## Next
 

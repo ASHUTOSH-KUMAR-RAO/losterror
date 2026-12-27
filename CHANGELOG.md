@@ -4,9 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0 a minor
 version may break things.
 
+## Planned
+
+Not built yet, and with no dates.
+
+- **LE002:** an error event the server sends and the React client does not listen
+  for.
+- **TypeScript:** analyzing TypeScript and JavaScript.
+
 ## [0.1.0] - 2026-12-26
 
 First release. It is early: two rules, Python only.
+
+```sh
+uvx losterror@0.1.0 scan .
+```
 
 ### Added
 

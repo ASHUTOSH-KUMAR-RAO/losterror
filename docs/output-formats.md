@@ -43,5 +43,6 @@ Stripe and others), JWTs, private key blocks, `Bearer` and `Basic` values,
 passwords in URLs, and values given to names such as `password`, `token` or
 `api_key`, including every part of a value that is joined together.
 
-Masking works on patterns, so a secret of an unknown shape under an ordinary name
-is not found. Check the output before you share it.
+> [!WARNING]
+> Masking works on patterns, so a secret of an unknown shape under an ordinary
+> name is not found. Check the output before you share it.

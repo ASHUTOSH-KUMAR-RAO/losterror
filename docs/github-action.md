@@ -66,11 +66,12 @@ warns that the rest was not checked.
 
 With `comment: false`, `pull-requests: read` is enough.
 
-A pull request from a fork gets a read-only token, so there is no comment: read
-the annotations and the job summary. Do not switch to `pull_request_target` to
-get one. It gives code from a stranger a write token, and the action refuses to
-run on it. If the comment cannot be written for another reason, the job warns and
-does not fail for it.
+> [!WARNING]
+> A pull request from a fork gets a read-only token, so there is no comment: read
+> the annotations and the job summary. Do not switch to `pull_request_target` to
+> get one. It gives code from a stranger a write token, and the action refuses to
+> run on it. If the comment cannot be written for another reason, the job warns and
+> does not fail for it.
 
 LostError uses the token to list the changed files and to write the comment, and
 `astral-sh/setup-uv` uses it to download uv. Secrets are masked and scanned text

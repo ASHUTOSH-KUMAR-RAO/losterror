@@ -201,6 +201,9 @@ Source lines are shown with known secrets masked:
 - [Output formats](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md): text, JSON, SARIF, exit codes and
   secret masking
 - [Limits](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/limits.md): what is not checked
+- [Why errors stay hidden](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/why.md) and [how it works](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/how-it-works.md)
+- Fix [cut-off answers](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-cut-off.md) and [swallowed errors](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-errors.md)
+- [Command reference](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/cli.md), [other CI](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/other-ci.md) and [troubleshooting](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/troubleshooting.md)
 
 ## Contributing
 

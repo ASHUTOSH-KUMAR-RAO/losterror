@@ -2,14 +2,17 @@
 
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+import typer
 from typer.testing import CliRunner, Result
 
 from losterror.cli.main import app as cli
 from losterror.core.config import load_config
-from losterror.core.models import RULES
+from losterror.core.models import RULES, SkipReason
 
 ROOT = Path(__file__).parent.parent
 DOCS = ROOT / "docs"
@@ -50,6 +53,7 @@ def test_rule_examples(rule: str, tmp_path: Path) -> None:
     bad = blocks(section(page, "Reported"), "python")
     fixed = blocks(section(page, "Fix"), "python")
     comment = blocks(section(page, "Ignore it"), "python")[0].strip()
+    other_ways = blocks(section(page, "Common ways to fix it"), "python")
 
     assert bad
     assert fixed
@@ -60,7 +64,7 @@ def test_rule_examples(rule: str, tmp_path: Path) -> None:
         )
         assert ignored != source
         assert rules_in(tmp_path, ignored) == set()
-    for source in fixed:
+    for source in [*fixed, *other_ways]:
         assert rules_in(tmp_path, source) == set()
 
 
@@ -122,3 +126,73 @@ def test_one_workflow_everywhere() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
     assert blocks(read("github-action.md"), "yaml") == blocks(readme, "yaml")
+
+
+@pytest.mark.parametrize(
+    ("guide", "rule"), [("fix-cut-off", "LE003"), ("fix-errors", "LE001")]
+)
+def test_fix_guides(guide: str, rule: str, tmp_path: Path) -> None:
+    page = read(f"{guide}.md")
+    for sdk in ("OpenAI", "Anthropic"):
+        (before,) = blocks(section(page, f"{sdk}: before"), "python")
+        (after,) = blocks(section(page, f"{sdk}: after"), "python")
+        assert rules_in(tmp_path, before) == {rule}
+        assert rules_in(tmp_path, after) == set()
+
+
+def test_overview_shows_the_real_scan() -> None:
+    shown = blocks(read("README.md"), "")
+
+    assert shown == blocks(read("quick-start.md"), "")[:1]
+
+
+def test_command_reference_names_every_option() -> None:
+    page = read("cli.md")
+    command = typer.main.get_command(cli)
+    scan_command = command.commands["scan"]  # type: ignore[attr-defined]
+    real = {
+        option
+        for each in (command, scan_command)
+        for parameter in each.params
+        for option in parameter.opts
+        if option.startswith("--")
+    }
+
+    documented = set(re.findall(r"^\| `(--[a-z]+)` \|", page, re.M))
+
+    assert documented == real | {"--help"}
+    assert set(command.commands) == {"scan"}  # type: ignore[attr-defined]
+
+
+def test_exit_codes(tmp_path: Path) -> None:
+    runner = CliRunner()
+
+    assert runner.invoke(cli, []).exit_code == 2
+    assert runner.invoke(cli, ["scan", str(tmp_path / "missing")]).exit_code == 2
+    assert runner.invoke(cli, ["scan", "--format", "xml"]).exit_code == 2
+
+
+@pytest.mark.parametrize(("page", "fails"), [("LE001", 1), ("LE003", 0)])
+def test_failing_on_errors_only(page: str, fails: int, tmp_path: Path) -> None:
+    source = blocks(section(read(f"rules/{page}.md"), "Reported"), "python")[0]
+    report = scan(tmp_path, source, "--format", "json").output
+    (tmp_path / "losterror.json").write_text(report, encoding="utf-8")
+    line = blocks(read("other-ci.md"), "sh")[1].splitlines()[1]
+    code = re.fullmatch(r"python -c '(.+)'", line)
+    assert code
+
+    command = [sys.executable, "-c", code[1]]
+    done = subprocess.run(command, cwd=tmp_path, check=False)  # noqa: S603
+
+    assert done.returncode == fails
+
+
+def test_troubleshooting_messages(tmp_path: Path) -> None:
+    page = read("troubleshooting.md")
+
+    skipped = scan(tmp_path, "def broken(:\n    yield chunk.delta\n").output
+
+    assert "app.py: syntax error" in skipped
+    assert "syntax error" in page
+    for reason in SkipReason:
+        assert f"| `{reason}` |" in page

@@ -1,6 +1,7 @@
 // Code blocks: coloured and marked at build time, so the browser gets only spans.
 import { createCssVariablesTheme, createHighlighterCoreSync } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import javascript from "shiki/langs/javascript.mjs";
 import json from "shiki/langs/json.mjs";
 import python from "shiki/langs/python.mjs";
 import shell from "shiki/langs/shellscript.mjs";
@@ -11,7 +12,7 @@ import yaml from "shiki/langs/yaml.mjs";
 const theme = createCssVariablesTheme();
 const highlighter = createHighlighterCoreSync({
   themes: [theme],
-  langs: [json, python, shell, toml, yaml],
+  langs: [javascript, json, python, shell, toml, yaml],
   engine: createJavaScriptRegexEngine(),
 });
 
@@ -24,10 +25,11 @@ const LABEL = { bad: "Reported", fix: "Fix" };
  * the block, and so what Copy copies, is exactly the source.
  */
 export function codeLines(text: string, lang: string, marks: Mark[], escape: (s: string) => string): string {
-  const known = highlighter.getLoadedLanguages().includes(lang);
+  const name = lang === "js" ? "javascript" : lang;
+  const known = highlighter.getLoadedLanguages().includes(name);
   const lines = known
     ? highlighter
-        .codeToTokensBase(text, { lang, theme: "css-variables" })
+        .codeToTokensBase(text, { lang: name, theme: "css-variables" })
         .map((tokens) => tokens.map((t) => `<span style="color:${escape(t.color ?? "inherit")}">${escape(t.content)}</span>`).join(""))
     : text.split("\n").map(escape);
   return lines
@@ -46,8 +48,10 @@ export function codeLines(text: string, lang: string, marks: Mark[], escape: (s:
  * points at, its marker in that output, and the two lines of the fix.
  */
 export function marker(source: string, file: string) {
-  const rule = /(^|\/)rules\/LE\d+\.md$/.test(file);
+  // Rule pages and fix guides show code before and after a fix.
+  const rule = /(^|\/)(rules\/LE\d+|fix-[a-z-]+)\.md$/.test(file);
   const quickStart = file.endsWith("quick-start.md");
+  const overview = file === "docs/README.md";
   const named = new Set([...source.matchAll(/app\.py:(\d+)/g)].map((m) => Number(m[1])));
   const bare = (line: string) => line.replace(/\s*# LE\d{3}$/, "").trimEnd();
   const reported: Set<string>[] = [];
@@ -55,11 +59,11 @@ export function marker(source: string, file: string) {
   let python = 0;
   return (text: string, lang: string, section: string): Mark[] => {
     const lines = text.split("\n");
-    if (rule && lang === "python" && section === "Reported") {
+    if (rule && lang === "python" && (section === "Reported" || section.endsWith(": before"))) {
       reported.push(new Set(lines.map(bare)));
       return lines.map((line) => (/# LE\d{3}$/.test(line) ? "bad" : undefined));
     }
-    if (rule && lang === "python" && section === "Fix") {
+    if (rule && lang === "python" && (section === "Fix" || section.endsWith(": after"))) {
       const before = reported[fixes++] ?? reported.at(-1);
       return lines.map((line) => (line.trim() && !before?.has(bare(line)) ? "fix" : undefined));
     }
@@ -67,7 +71,7 @@ export function marker(source: string, file: string) {
       const first = python++ === 0;
       return lines.map((_, i) => (!first ? "fix" : named.has(i + 1) ? "bad" : undefined));
     }
-    if (quickStart && !lang) return lines.map((line) => (line.startsWith("> ") ? "bad" : undefined));
+    if ((quickStart || overview) && !lang) return lines.map((line) => (line.startsWith("> ") ? "bad" : undefined));
     return [];
   };
 }

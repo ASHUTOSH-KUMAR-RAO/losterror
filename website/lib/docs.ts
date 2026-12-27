@@ -4,25 +4,10 @@ import { Marked, type Tokens } from "marked";
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { codeLines, marker } from "./code";
+import { PAGES } from "./pages";
 import { REPO } from "./site";
 
-/** Address, file and name in the sidebar, in reading order. */
-export const PAGES = [
-  ["Docs", "docs", "docs/README.md", "Overview"],
-  ["Docs", "docs/install", "docs/install.md", "Install"],
-  ["Docs", "docs/quick-start", "docs/quick-start.md", "Quick start"],
-  ["Docs", "docs/configuration", "docs/configuration.md", "Configuration"],
-  ["Docs", "docs/ignoring", "docs/ignoring.md", "Ignoring a finding"],
-  ["Docs", "docs/output-formats", "docs/output-formats.md", "Output formats"],
-  ["Docs", "docs/json-output", "docs/json-output.md", "JSON output"],
-  ["Docs", "docs/github-action", "docs/github-action.md", "GitHub Action"],
-  ["Docs", "docs/limits", "docs/limits.md", "Limits"],
-  ["Rules", "rules", "docs/rules/README.md", "All rules"],
-  ["Rules", "rules/LE001", "docs/rules/LE001.md", "LE001"],
-  ["Rules", "rules/LE003", "docs/rules/LE003.md", "LE003"],
-  ["Project", "changelog", "CHANGELOG.md", "Changelog"],
-] as const;
-
+export { PAGES };
 export type Path = (typeof PAGES)[number][1];
 
 // The website builds inside the repository, one folder down.
@@ -35,6 +20,7 @@ const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPES[c]!);
 const plain = (markdown: string) =>
   markdown
     .replace(/^```.*$/gm, " ")
+    .replace(/^> ?(\[!(NOTE|WARNING)\])?/gm, "")
     .replace(/!?\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])?/g, "$1")
     .replace(/^\s*\|?[-| :]+\|\s*$/gm, " ")
     .replace(/[`*|]|^#+ |^- /gm, "")
@@ -71,16 +57,18 @@ function target(href: string, file: string): string | null {
   return page ? `/${page[1]}${hash}` : `${REPO}/blob/main/${path}${hash}`;
 }
 
-/** The overview's list as cards, the quick start first. */
-function cards(html: string) {
-  return html.replace(/<ul>\n([\s\S]*?)<\/ul>/, (_, list: string) => {
-    const items = [...list.matchAll(/<li>(<a [^>]*>[^<]*<\/a>): ([\s\S]*?)<\/li>/g)].map(
-      ([, link, text]) => `<li>${link}<p>${text![0]!.toUpperCase()}${text!.slice(1)}</p></li>`,
-    );
-    const start = items.findIndex((item) => item.includes('href="/docs/quick-start"'));
-    items.unshift(...items.splice(start, 1));
-    return `<ul class="cards">${items.join("")}</ul>`;
-  });
+/** The overview: its scan in a terminal, and each section's list as a path. */
+function overview(html: string) {
+  const [intro = "", ...paths] = html.split(/(?=<h2 )/);
+  const terminal = intro.replace(/(<div class="code[\s\S]*)$/, '<div class="term">$1</div>');
+  const items = paths.map((path) =>
+    path.replace(
+      /<li>(<a [^>]*>[^<]*<\/a>): ([\s\S]*?)<\/li>/g,
+      (_, link: string, text: string) => `<li>${link}<span>${text[0]!.toUpperCase()}${text.slice(1)}</span></li>`,
+    ),
+  );
+  if (!paths.length) return terminal;
+  return `${terminal}<div class="paths">${items.map((path) => `<div>${path}</div>`).join("")}</div>`;
 }
 
 export type Heading = { depth: number; id: string; text: string };
@@ -131,6 +119,14 @@ export function toHtml(source: string, file: string) {
         return `<div class="scroll" tabindex="0"><table role="table"><thead role="rowgroup"><tr role="row">${head}</tr></thead><tbody role="rowgroup">${body}</tbody></table></div>\n`;
       },
       html: ({ text }: Tokens.HTML | Tokens.Tag) => escape(text),
+      // "> [!NOTE]" is a callout, as on GitHub. Any other quote is a screen.
+      blockquote({ tokens }: Tokens.Blockquote) {
+        const inner = this.parser.parse(tokens);
+        const found = /^<p>\[!(NOTE|WARNING)\]\s*/.exec(inner);
+        if (!found) return `<blockquote class="screen">${inner}</blockquote>\n`;
+        const kind = found[1] === "NOTE" ? "Note" : "Warning";
+        return `<aside class="callout ${kind.toLowerCase()}"><p class="kind">${kind}</p><p>${inner.slice(found[0].length)}</aside>\n`;
+      },
       // No page has a picture, and one could load from anywhere: the words only.
       image: ({ text }: Tokens.Image) => escape(text),
     },
@@ -138,13 +134,16 @@ export function toHtml(source: string, file: string) {
 
   let html = marked.parse(source, { async: false });
   // Both work on the finished HTML, where every word is already escaped.
-  if (file === "docs/README.md") html = cards(html);
-  if (file === "docs/rules/README.md") html = html.replace(/<p>Severity: (error|warning)\.<\/p>/g, '<p><span class="badge $1">Severity: $1</span></p>');
+  if (file === "docs/README.md") html = overview(html);
+  if (file.startsWith("docs/rules/")) html = html.replace(/<p>Severity: (error|warning)\.<\/p>/g, '<p><span class="badge $1">Severity: $1</span></p>');
   return { html, headings };
 }
 
+export type Section = { id: string; html: string };
+
 export function render(path: string) {
-  const page = PAGES.find((p) => p[1] === path);
+  const at = PAGES.findIndex((p) => p[1] === path);
+  const page = PAGES[at];
   if (!page) return null;
   const file = page[2];
   const source = read(file);
@@ -154,11 +153,38 @@ export function render(path: string) {
   const lead = plain(
     source
       .split(/\n{2,}/)
-      .find((block) => !/^(#|```|\||Severity:)/.test(block)) ?? title,
+      .find((block) => !/^(#|```|\||>|Severity:)/.test(block)) ?? title,
   );
   const description = lead.length > 160 ? `${lead.slice(0, 157).replace(/\s+\S*$/, "")}...` : lead;
-  return { path: page[1], group: page[0], file, title, description, html, headings, source };
+  const kind: "rules" | "rule" | "changelog" | "docs" = path === "rules" ? "rules" : path.startsWith("rules/") ? "rule" : path === "changelog" ? "changelog" : "docs";
+  // The title, what comes before the first section, and the sections. Only the
+  // renderer can write a tag, so these cuts fall where the headings are.
+  const [first = "", ...rest] = kind === "docs" && path === "docs" ? [html] : html.split(/(?=<h2 )/);
+  const end = first.indexOf("</h1>") + "</h1>".length;
+  const sections: Section[] = rest.map((part) => ({ id: /^<h2 id="([^"]*)"/.exec(part)![1]!, html: part }));
+  // Neighbours in reading order, among pages of the same sort.
+  const near = (i: number) => {
+    const other = PAGES[i];
+    const same = other && other[1].split("/")[0] === path.split("/")[0];
+    return same ? { href: `/${other[1]}`, label: other[3] } : null;
+  };
+  return {
+    path: page[1],
+    kind,
+    file,
+    title,
+    description,
+    hero: first.slice(0, end),
+    intro: first.slice(end),
+    sections,
+    headings,
+    source,
+    previous: near(at - 1),
+    next: near(at + 1),
+  };
 }
+
+export type Doc = NonNullable<ReturnType<typeof render>>;
 
 /** One entry for each section of each page. */
 export function searchIndex() {

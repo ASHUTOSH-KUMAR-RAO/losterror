@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
+import { CopyCode } from "@/components/CopyCode";
 import { Reading } from "@/components/Reading";
+import { Spy } from "@/components/Spy";
+import { ChangelogPage, RulePage, RulesPage } from "@/components/Wide";
 import { PAGES, render } from "@/lib/docs";
 import "./reading.css";
 
 type Props = { params: Promise<{ slug: string[] }> };
+
+const LAYOUTS = { docs: Reading, rules: RulesPage, rule: RulePage, changelog: ChangelogPage };
 
 export const dynamicParams = false;
 
@@ -33,10 +38,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const page = await find(params);
+  const Layout = LAYOUTS[page.kind];
   return (
     <>
       <div className="plusbg" aria-hidden="true" />
-      <Reading page={page} />
+      <Layout page={page} />
+      <CopyCode />
+      {/* A new page has new headings to watch. */}
+      <Spy key={page.path} />
       <Footer />
     </>
   );

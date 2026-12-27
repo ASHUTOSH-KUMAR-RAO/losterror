@@ -12,7 +12,7 @@ async function paths(page: Page) {
 test("every link leads somewhere, and leaves the site only where allowed", async ({ page }) => {
   test.setTimeout(90_000);
   const all = ["/", ...(await paths(page))];
-  expect(all.length).toBe(14);
+  expect(all.length).toBe(21);
   const ids = new Map<string, Set<string>>();
   const links: [string, string][] = [];
   for (const path of all) {
@@ -47,9 +47,9 @@ test("each page has its own title and description, one heading and no errors", a
     descriptions.add((await page.locator('meta[name="description"]').getAttribute("content"))!);
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(path);
     await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
-    await expect(page.locator(".docnav a[aria-current=page]")).toHaveCount(1);
+    if (path.startsWith("/docs")) await expect(page.locator(".docnav a[aria-current=page]")).toHaveCount(1);
   }
-  expect([titles.size, descriptions.size]).toEqual([13, 13]);
+  expect([titles.size, descriptions.size]).toEqual([20, 20]);
   expect(seen).toEqual([]);
 });
 
@@ -62,7 +62,8 @@ for (const width of [320, 360, 768, 1000, 1920]) {
       await page.evaluate(() => document.fonts.ready);
       // The body clips sideways, so look at what sticks out as well.
       const out = await page.evaluate(() =>
-        [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main .code, main .scroll, .docnav, .toc, footer a, #word span")]
+        [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main .code, main .scroll, main .card, header a, header button, .docnav, .toc, footer a, #word span")]
+          .filter((e) => !e.closest(".sim, .sr, .links"))
           .filter((e) => {
             const r = e.getBoundingClientRect();
             return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1);
@@ -111,7 +112,7 @@ test("a copy button copies its own block", async ({ page, context }) => {
 test("search works from the keyboard", async ({ page }) => {
   await page.goto("/docs");
   const search = page.getByRole("searchbox", { name: "Search the documentation" });
-  await search.fill("fork token");
+  await search.fill("permissions");
   await expect(page.locator(".results a").first()).toContainText("Permissions");
   await search.press("Enter");
   await expect(page).toHaveURL("/docs/github-action#permissions");
@@ -142,7 +143,8 @@ test("on a phone the title comes first, then one control for everything", async 
 test("reduced motion stops the entrance, and LE002 stays planned", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/rules");
-  await expect(page.locator(".md h1")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".pagehead h1")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".card .typed span").first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".md h2", { hasText: "LE002" }).locator("a")).toHaveCount(0);
   await expect(page.locator("article")).toContainText("Planned, not available yet.");
 });
