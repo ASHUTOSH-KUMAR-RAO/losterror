@@ -261,6 +261,22 @@ def test_the_readme_animation_shows_the_real_scan() -> None:
     assert shown.split() == real.output.split()
 
 
+def test_the_readme_animation_cuts_no_finding() -> None:
+    svg = (ROOT / ".github/readme/demo.svg").read_text(encoding="utf-8")
+    words = html.unescape(svg.split("<desc>")[1].split("</desc>")[0])
+    findings = re.findall(r"^(?:warning|error) LE.*?^Docs: .*?\n\n", words, re.S | re.M)
+    clip = re.search(r'<clipPath id="c"><rect [^>]*height="(\d+)"', svg)
+    assert clip
+    window, part = divmod(int(clip[1]), 19)  # the height of one row
+
+    assert part == 0, "the window ends in the middle of a row"
+    assert len(findings) == 2
+    for finding in findings:
+        # The terminal is 46 characters wide and wraps what is longer.
+        lines = finding.rstrip().split("\n")
+        assert sum(max(1, -(-len(line) // 46)) for line in lines) <= window
+
+
 def test_readme_images_have_alt_text_and_exist() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     images = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", readme)

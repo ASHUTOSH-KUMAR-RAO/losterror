@@ -299,7 +299,9 @@ def demo(mono: Face, strong: Face) -> None:
     plain = ["".join(span[0] for span in row) for row in rows]
     second = next(i for i, text in enumerate(plain) if text.startswith("error LE001"))
 
-    size, step, top, shown = 12.5, 19, 70, 15
+    # The window is as tall as the longer finding, which ends before the summary.
+    summary = next(i for i, text in enumerate(plain) if text.startswith("✗"))
+    size, step, top, shown = 12.5, 19, 70, max(second, summary - second) - 1
     width = round(COLUMNS * mono.shape("0")[0][1] * size / mono.em) + 32
     height = top + shown * step
     svg = Svg(width, height, f"Terminal: losterror {VERSION} reports two findings.")
@@ -317,7 +319,7 @@ def demo(mono: Face, strong: Face) -> None:
 
     clip = (
         f'<clipPath id="c"><rect y="{top - 14}" width="{width}" '
-        f'height="{shown * step + 8}"/></clipPath>'
+        f'height="{shown * step}"/></clipPath>'
     )
     svg.add(f'{clip}<g clip-path="url(#c)"><g class="out"><g class="scroll">')
     for number, row in enumerate(rows):

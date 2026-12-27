@@ -18,8 +18,8 @@ Changes on `main` since 0.1.0. The scanner and the GitHub Action are unchanged.
 
 ### Added
 
-- The source of a website with the home page, documentation, rule pages and this
-  changelog ([#13](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/13), [#18](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/18)).
+- The website is live at <https://losterror.vercel.app>, with the home page,
+  documentation, rule pages and this changelog ([#13](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/13), [#18](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/18)).
 - Guides: why errors stay hidden, how it works, fixing cut-off answers and
   swallowed errors, the command reference, other CI and troubleshooting
   ([#18](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/18)).

@@ -5,6 +5,9 @@
 LostError reads your Python code and finds the places where an OpenAI or
 Anthropic answer can be cut off or fail without your user being told.
 
+**[losterror.vercel.app](https://losterror.vercel.app)**: documentation, rules and
+changelog.
+
 [![CI](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/actions/workflows/ci.yml/badge.svg)](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/losterror)](https://pypi.org/project/losterror/)
 [![Python](https://img.shields.io/pypi/pyversions/losterror)](https://pypi.org/project/losterror/)
@@ -235,15 +238,15 @@ report? [Open an issue](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/issues/n
 
 | To | Read |
 | -- | ---- |
-| Get started | [Install](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/install.md), [quick start](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/quick-start.md) |
-| Fix a finding | [Cut-off answers](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-cut-off.md), [swallowed errors](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-errors.md) |
-| Leave out files or rules | [Configuration](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/configuration.md) |
-| Silence one finding | [`# losterror: ignore[LE003]`](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/ignoring.md) |
-| Get JSON or SARIF, exit codes | [Output formats](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md) |
-| Know what is masked | [Secrets](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md#secrets) |
-| Use other CI | [Other CI](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/other-ci.md), [command reference](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/cli.md) |
-| Understand it | [Why errors stay hidden](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/why.md), [how it works](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/how-it-works.md), [limits](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/limits.md) |
-| Solve a problem | [Troubleshooting](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/troubleshooting.md) |
+| Get started | [Install](https://losterror.vercel.app/docs/install), [quick start](https://losterror.vercel.app/docs/quick-start) |
+| Fix a finding | [Cut-off answers](https://losterror.vercel.app/docs/fix-cut-off), [swallowed errors](https://losterror.vercel.app/docs/fix-errors) |
+| Leave out files or rules | [Configuration](https://losterror.vercel.app/docs/configuration) |
+| Silence one finding | [`# losterror: ignore[LE003]`](https://losterror.vercel.app/docs/ignoring) |
+| Get JSON or SARIF, exit codes | [Output formats](https://losterror.vercel.app/docs/output-formats) |
+| Know what is masked | [Secrets](https://losterror.vercel.app/docs/output-formats#secrets) |
+| Use other CI | [Other CI](https://losterror.vercel.app/docs/other-ci), [command reference](https://losterror.vercel.app/docs/cli) |
+| Understand it | [Why errors stay hidden](https://losterror.vercel.app/docs/why), [how it works](https://losterror.vercel.app/docs/how-it-works), [limits](https://losterror.vercel.app/docs/limits) |
+| Solve a problem | [Troubleshooting](https://losterror.vercel.app/docs/troubleshooting) |
 
 ## Contributing
 
