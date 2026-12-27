@@ -9,7 +9,7 @@ run. Any CI that runs a shell step can use it.
 With [uv](https://docs.astral.sh/uv/) on the runner:
 
 ```sh
-uvx losterror@0.1.0 scan .
+uvx losterror@0.1.1 scan .
 ```
 
 Pin the version, so that a new release does not change your build by surprise.
@@ -21,7 +21,7 @@ Save the findings as JSON and judge them yourself. Run these lines with a shell
 that stops at the first failure, as most CI shells do (`set -e`):
 
 ```sh
-uvx losterror@0.1.0 scan --format json . > losterror.json || test $? -eq 1
+uvx losterror@0.1.1 scan --format json . > losterror.json || test $? -eq 1
 python -c 'import json, sys; sys.exit(any(f["severity"] == "error" for f in json.load(open("losterror.json"))["findings"]))'
 ```
 
@@ -43,7 +43,7 @@ Put your repository in place of `OWNER/REPO`, and the branch you scanned in plac
 of `main`:
 
 ```sh
-uvx losterror@0.1.0 scan --format sarif . > losterror.sarif || test $? -eq 1
+uvx losterror@0.1.1 scan --format sarif . > losterror.sarif || test $? -eq 1
 gzip -c losterror.sarif | base64 -w0 > losterror.sarif.b64
 gh api --method POST repos/OWNER/REPO/code-scanning/sarifs \
   -f commit_sha="$(git rev-parse HEAD)" \
@@ -77,7 +77,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uvx losterror@0.1.0 scan --format sarif . > losterror.sarif || test $? -eq 1
+      - run: uvx losterror@0.1.1 scan --format sarif . > losterror.sarif || test $? -eq 1
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: losterror.sarif

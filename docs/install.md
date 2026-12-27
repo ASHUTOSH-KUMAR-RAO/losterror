@@ -31,7 +31,7 @@ losterror --version
 ```
 
 ```
-losterror 0.1.0
+losterror 0.1.1
 ```
 
 ## What it does with your code

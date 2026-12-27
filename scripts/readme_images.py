@@ -5,8 +5,8 @@
 """Build the README's SVG images: ``uv run scripts/readme_images.py``.
 
 Text is drawn as paths in the website's fonts, so no installed font is needed.
-The demo is a real run of the released scanner on the website's broken sample.
-It needs the network, for the fonts and for that release.
+The demo is a real run of this repository's scanner on the website's broken sample.
+It needs the network, for the fonts.
 """
 
 import io
@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import tempfile
+import tomllib
 import urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -44,8 +45,10 @@ DRAWN = {
 BG, SURFACE, LINE = "#1A1718", "#252021", "#3F3739"
 TEXT, SOFT, MUTED = "#F3ECEC", "#CDC2C4", "#ADA2A4"
 ROSE, ORANGE, TEAL = "#FFA8C5", "#FF6A3D", "#7CC7C9"
-# The release the demo shows, and the width of its terminal in characters.
-VERSION = "0.1.0"
+# The version the demo shows, and the width of its terminal in characters.
+VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+    "project"
+]["version"]
 COLUMNS = 46
 
 
@@ -224,7 +227,7 @@ def cut_off(regular: Face, bold: Face, mono: Face) -> None:
 
 
 def scan() -> str:
-    """The released scanner's coloured output, as a terminal would get it."""
+    """This version's coloured output, as a terminal would get it."""
     # On Windows, Rich gives a pipe no colour codes, and never the true colours.
     code = (
         "import rich.console as c; c.WINDOWS = False; "
@@ -237,7 +240,7 @@ def scan() -> str:
         "COLORTERM": "truecolor",
         "PYTHONIOENCODING": "utf-8",
     }
-    command = ["uvx", "--from", f"losterror=={VERSION}", "python", "-c", code]
+    command = ["uv", "run", "--project", str(ROOT), "python", "-c", code]
     done = subprocess.run(  # noqa: S603
         command,
         cwd=ROOT / "website" / "samples" / "broken",

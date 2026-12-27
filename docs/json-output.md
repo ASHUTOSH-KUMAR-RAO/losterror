@@ -64,7 +64,7 @@ The scan of the file in the [quick start](quick-start.md):
 ```json
 {
   "schema_version": 1,
-  "tool_version": "0.1.0",
+  "tool_version": "0.1.1",
   "summary": {
     "findings": 1,
     "ignored": 0,

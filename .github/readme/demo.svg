@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="406" height="374" viewBox="0 0 406 374" role="img">
-<title>Terminal: losterror 0.1.0 reports two findings.</title>
+<title>Terminal: losterror 0.1.1 reports two findings.</title>
 <desc>warning LE003 app.py:19
 If the model hits its token limit, your user
 gets half an answer that looks complete
@@ -50,7 +50,7 @@ Python file, skipped 0.
 <circle cx="38" cy="18" r="5" fill="#FFA8C5"/>
 <circle cx="56" cy="18" r="5" fill="#7CC7C9"/>
 <g fill="#ADA2A4" transform="translate(16 48) scale(0.01250 -0.01250)"><use href="#m485" x="0"/></g>
-<g fill="#FFA8C5" transform="translate(32.25 48) scale(0.01250 -0.01250)"><use href="#s249" x="0"/><use href="#s261" x="650"/><use href="#s267" x="1300"/><use href="#s202" x="2600"/><use href="#s216" x="3250"/><use href="#s235" x="3900"/><use href="#s243" x="4550"/><use href="#s164" x="5200"/><use href="#s231" x="5850"/><use href="#s231" x="6500"/><use href="#s216" x="7150"/><use href="#s231" x="7800"/><use href="#s470" x="8450"/><use href="#s368" x="9100"/><use href="#s426" x="9750"/><use href="#s369" x="10400"/><use href="#s426" x="11050"/><use href="#s368" x="11700"/><use href="#s235" x="13000"/><use href="#s154" x="13650"/><use href="#s139" x="14300"/><use href="#s209" x="14950"/><use href="#s426" x="16250"/></g>
+<g fill="#FFA8C5" transform="translate(32.25 48) scale(0.01250 -0.01250)"><use href="#s249" x="0"/><use href="#s261" x="650"/><use href="#s267" x="1300"/><use href="#s202" x="2600"/><use href="#s216" x="3250"/><use href="#s235" x="3900"/><use href="#s243" x="4550"/><use href="#s164" x="5200"/><use href="#s231" x="5850"/><use href="#s231" x="6500"/><use href="#s216" x="7150"/><use href="#s231" x="7800"/><use href="#s470" x="8450"/><use href="#s368" x="9100"/><use href="#s426" x="9750"/><use href="#s369" x="10400"/><use href="#s426" x="11050"/><use href="#s369" x="11700"/><use href="#s235" x="13000"/><use href="#s154" x="13650"/><use href="#s139" x="14300"/><use href="#s209" x="14950"/><use href="#s426" x="16250"/></g>
 <rect x="32.25" y="34" width="213.25" height="20" fill="#1A1718" class="cover"/>
 <clipPath id="c"><rect y="56" width="406" height="304"/></clipPath><g clip-path="url(#c)"><g class="out"><g class="scroll">
 <g fill="#FFA8C5" transform="translate(16 70) scale(0.01250 -0.01250)"><use href="#s262" x="0"/><use href="#s139" x="650"/><use href="#s231" x="1300"/><use href="#s209" x="1950"/><use href="#s184" x="2600"/><use href="#s209" x="3250"/><use href="#s176" x="3900"/></g>

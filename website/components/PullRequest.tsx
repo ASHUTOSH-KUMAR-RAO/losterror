@@ -1,6 +1,6 @@
 import { Lines } from "./Lines";
 
-const FOUND = "LostError 0.1.0: 2 finding(s), 0 file(s) not checked.";
+const FOUND = "LostError 0.1.1: 2 finding(s), 0 file(s) not checked.";
 
 export function PullRequest({ workflow }: { workflow: string }) {
   return (

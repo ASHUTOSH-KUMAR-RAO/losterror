@@ -263,7 +263,7 @@
 .bands .how-a-rule-decides li { counter-increment: step; }
 .bands .how-a-rule-decides li::before { content: counter(step); display: block; font-size: 40px; font-weight: 800; line-height: 1; margin-bottom: 8px; color: var(--rose); }
 .bands .error-and-warning li:first-child { border-top-color: var(--error); }
-/* A sample on the left, what 0.1.0 printed on the right. */
+/* A sample on the left, what 0.1.1 printed on the right. */
 .bands .code:has(code:not([class])) pre { padding-block: 16px; white-space: pre-wrap; }
 .bands .code:has(code:not([class])) code { width: auto; min-width: 0; }
 @media (min-width: 1000px) {
@@ -271,7 +271,7 @@
   .bands .see-it-run > * { grid-column: 1 / -1; min-width: 0; }
   .bands .see-it-run > .code { grid-column: auto; }
 }
-/* 0.1.0's parts, two to a row. */
+/* 0.1.1's parts, two to a row. */
 .timeline .release h3[id^="added"] + ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; padding: 0; list-style: none; }
 .timeline .release h3[id^="added"] + ul > li { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .timeline .release h3[id^="added"] + ul > li::before, .timeline .release h3[id^="added"] + ul > li::marker { content: none; }

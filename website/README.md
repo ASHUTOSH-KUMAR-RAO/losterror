@@ -44,15 +44,15 @@ width (`components/Wide.tsx`). The layouts rely on the Markdown keeping a shape:
 ## What the pages show
 
 Code, terminal output and the pull request comment come from real runs of
-losterror 0.1.0 on the apps and the small project in `samples/`. The pages read
+losterror 0.1.1 on the apps and the small project in `samples/`. The pages read
 `samples/output/` at build time, and CI scans the apps again and compares.
 After a release, scan again with the new version and update the version in the
 pages and in CI:
 
 ```sh
-cd samples/broken && COLUMNS=100 uvx losterror@0.1.0 scan . > ../output/broken.txt
-cd ../fixed && COLUMNS=100 uvx losterror@0.1.0 scan . > ../output/fixed.txt
-cd ../project && COLUMNS=100 uvx losterror@0.1.0 scan . > ../output/project.txt
+cd samples/broken && COLUMNS=100 uvx losterror@0.1.1 scan . > ../output/broken.txt
+cd ../fixed && COLUMNS=100 uvx losterror@0.1.1 scan . > ../output/fixed.txt
+cd ../project && COLUMNS=100 uvx losterror@0.1.1 scan . > ../output/project.txt
 ```
 
 LE002 and React support are planned. Keep them marked so.

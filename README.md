@@ -20,7 +20,7 @@ uvx losterror scan .
 <a name="demo"></a>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/demo.svg" width="600" alt="Terminal running uvx losterror@0.1.0 scan . on a FastAPI app. It reports warning LE003 at app.py:19, a cut-off answer that looks complete, and error LE001 at app.py:21, a swallowed error in a stream.">
+  <img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/demo.svg" width="600" alt="Terminal running uvx losterror@0.1.1 scan . on a FastAPI app. It reports warning LE003 at app.py:19, a cut-off answer that looks complete, and error LE001 at app.py:21, a swallowed error in a stream.">
 </p>
 
 ## The problem
@@ -99,7 +99,7 @@ async def chat(question: str):
 ```
 
 ```sh
-uvx losterror@0.1.0 scan .
+uvx losterror@0.1.1 scan .
 ```
 
 ```
@@ -205,7 +205,7 @@ forks.
 - **No account and no API key**
   ([how it works](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/how-it-works.md)).
 - **Signed releases.** PyPI shows
-  [attestations](https://pypi.org/project/losterror/0.1.0/#losterror-0.1.0-py3-none-any.whl)
+  [attestations](https://pypi.org/project/losterror/0.1.1/#losterror-0.1.1-py3-none-any.whl)
   for files built by the
   [release workflow](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/.github/workflows/release.yml).
 
