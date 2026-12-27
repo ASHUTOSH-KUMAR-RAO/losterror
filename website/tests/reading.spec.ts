@@ -9,7 +9,7 @@ async function paths(page: Page) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname).filter((p) => p !== "/");
 }
 
-test("every link leads somewhere, and only GitHub leaves the site", async ({ page }) => {
+test("every link leads somewhere, and leaves the site only where allowed", async ({ page }) => {
   test.setTimeout(90_000);
   const all = ["/", ...(await paths(page))];
   expect(all.length).toBe(14);
@@ -24,7 +24,8 @@ test("every link leads somewhere, and only GitHub leaves the site", async ({ pag
   for (const [from, href] of links) {
     const url = new URL(href, `http://site${from}`);
     if (url.host !== "site") {
-      expect(url.href === PROFILE || url.href === REPO || url.href.startsWith(`${REPO}/`), `${from} → ${href}`).toBe(true);
+      const allowed = [`${REPO}/`, "https://docs.astral.sh/uv/", "https://pipx.pypa.io/"];
+      expect(url.href === PROFILE || url.href === REPO || allowed.some((a) => url.href.startsWith(a)), `${from} → ${href}`).toBe(true);
     } else if (url.pathname !== "/404") {
       expect(all, `${from} → ${href}`).toContain(url.pathname);
       if (url.hash) expect([...ids.get(url.pathname)!], `${from} → ${href}`).toContain(url.hash.slice(1));
@@ -46,13 +47,13 @@ test("each page has its own title and description, one heading and no errors", a
     descriptions.add((await page.locator('meta[name="description"]').getAttribute("content"))!);
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(path);
     await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
-    await expect(page.locator(".docnav .wide a[aria-current=page]")).toHaveCount(1);
+    await expect(page.locator(".docnav a[aria-current=page]")).toHaveCount(1);
   }
   expect([titles.size, descriptions.size]).toEqual([13, 13]);
   expect(seen).toEqual([]);
 });
 
-for (const width of [360, 768, 1000, 1920]) {
+for (const width of [320, 360, 768, 1000, 1920]) {
   test(`no reading page is wider than the screen at ${width}px`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 800 });
@@ -69,6 +70,10 @@ for (const width of [360, 768, 1000, 1920]) {
           .map((e) => `${e.tagName} ${e.textContent?.slice(0, 40)}`),
       );
       expect(out, path).toEqual([]);
+      if (width <= 600) {
+        const sideways = await page.locator(".md .scroll").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+        expect(sideways, path).toBe(0);
+      }
     }
   });
 }
@@ -116,14 +121,21 @@ test("search works from the keyboard", async ({ page }) => {
   await expect(page.locator(".results")).toHaveCount(0);
 });
 
-test("on a phone the sidebar and contents fold away", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("on a phone the title comes first, then one control for everything", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/rules/LE003");
-  await page.locator("summary", { hasText: "On this page" }).click();
-  await page.getByRole("link", { name: "Ignore it" }).click();
+  await expect(page.locator("summary:visible")).toHaveCount(1);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  const title = (await page.locator("h1").boundingBox())!;
+  const control = page.locator(".pocket summary");
+  expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual(title.y + title.height);
+  await control.press("Enter");
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  // The menu is not part of the article, and takes none of its styles.
+  await expect(page.locator(".pocket ul").first()).toHaveCSS("list-style-type", "none");
+  await page.getByRole("link", { name: "Ignore it" }).press("Enter");
   await expect(page).toHaveURL("/rules/LE003#ignore-it");
-  await page.getByText("All pages").click();
-  await page.getByRole("link", { name: "Quick start" }).click();
+  await page.getByRole("link", { name: "Quick start", exact: true }).press("Enter");
   await expect(page).toHaveURL("/docs/quick-start");
 });
 
@@ -132,7 +144,7 @@ test("reduced motion stops the entrance, and LE002 stays planned", async ({ page
   await page.goto("/rules");
   await expect(page.locator(".md h1")).toHaveCSS("animation-name", "none");
   await expect(page.locator(".md h2", { hasText: "LE002" }).locator("a")).toHaveCount(0);
-  await expect(page.locator(".md")).toContainText("Planned, not available yet.");
+  await expect(page.locator("article")).toContainText("Planned, not available yet.");
 });
 
 test("the home page points at the new pages", async ({ page }) => {
@@ -146,15 +158,13 @@ test("releasing notes are not published", async ({ page }) => {
   expect((await page.goto("/docs/releasing"))?.status()).toBe(404);
 });
 
-test("the sidebar stacks under the search box, and folds small on a phone", async ({ page }) => {
+test("the sidebar stacks under the search box on a wide screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/docs/install");
   const search = (await page.getByRole("searchbox").boundingBox())!;
-  const nav = (await page.locator(".docnav .wide").boundingBox())!;
+  const nav = (await page.locator(".docnav nav").boundingBox())!;
   expect(nav.y).toBeGreaterThanOrEqual(search.y + search.height);
   expect(search.width).toBeGreaterThan(180);
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect((await page.locator(".docnav .narrow").boundingBox())!.height).toBeLessThan(60);
 });
 
 test("an address with an anchor lands on its heading", async ({ page }) => {

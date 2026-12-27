@@ -12,13 +12,13 @@
 .docnav { grid-area: docnav; }
 .toc { grid-area: toc; }
 .docnav, .toc { position: sticky; top: 93px; max-height: calc(100svh - 117px); overflow-y: auto; padding: 4px; margin: -4px; }
-.docnav p, .toc p { margin: 22px 0 4px; font-size: 14px; font-weight: 700; color: var(--rose); }
+.docnav p, .toc p, .pocket p { margin: 22px 0 4px; font-size: 14px; font-weight: 700; color: var(--rose); }
 .toc p { margin-top: 0; }
-.docnav ul, .toc ul { list-style: none; margin: 0; padding: 0; }
-.docnav li a, .toc li a { display: flex; align-items: center; min-height: 34px; padding: 3px 10px; border-left: 2px solid var(--line); color: var(--soft); text-decoration: none; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; transition: color .2s, border-color .2s, padding-left .25s var(--ease); }
-.docnav li a:hover, .toc li a:hover { color: var(--text); border-color: var(--rose); padding-left: 14px; }
-.docnav li a[aria-current] { color: var(--rose); border-color: var(--rose); font-weight: 600; }
-.toc .sub a { padding-left: 22px; }
+.docnav ul, .toc ul, .pocket ul { list-style: none; margin: 0; padding: 0; }
+.docnav li a, .toc li a, .pocket li a { display: flex; align-items: center; min-height: 34px; padding: 3px 10px; border-left: 2px solid var(--line); color: var(--soft); text-decoration: none; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; transition: color .2s, border-color .2s, padding-left .25s var(--ease); }
+.docnav li a:hover, .toc li a:hover, .pocket li a:hover { color: var(--text); border-color: var(--rose); padding-left: 14px; }
+.docnav li a[aria-current], .pocket li a[aria-current] { color: var(--rose); border-color: var(--rose); font-weight: 600; }
+.toc .sub a, .pocket .sub a { padding-left: 22px; }
 .narrow { display: none; }
 
 .search { position: relative; }
@@ -34,7 +34,7 @@
 
 /* A small entrance. It only moves, so the text is painted at once. */
 .md { max-width: 46em; overflow-wrap: break-word; }
-.md > h1, .md > h1 + p { animation: enter .5s var(--ease); }
+.md h1, .md.text > p:first-child { animation: enter .5s var(--ease); }
 @keyframes enter { from { transform: translateY(14px); } }
 .md h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.04; margin: 0 0 20px; letter-spacing: -.042em; text-wrap: balance; }
 .md h2 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.15; letter-spacing: -.03em; margin: 44px 0 14px; }
@@ -51,18 +51,59 @@
 .md :not(pre) > code { font: 400 .8em/1.6 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; color: var(--text); overflow-wrap: anywhere; }
 .md .code { position: relative; margin: 0 0 20px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 /* Real output lines up in columns, so it scrolls rather than wraps. */
-.md pre { padding: 46px 18px 16px; white-space: pre; overflow-wrap: normal; font-size: 12px; line-height: 1.8; }
+.md pre { padding: 46px 0 16px; white-space: pre; overflow-wrap: normal; font: 400 14px/1.8 var(--mono); font-stretch: 87.5%; }
+/* Tailwind gives code a system font of its own, which would win over the pre's. */
+.md pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+.md .line { display: block; padding: 0 18px; border-left: 3px solid transparent; }
+/* Orange is for the error and teal for the fix, and each says which it is. */
+.md .line.bad { border-color: var(--error); background: rgb(255 106 61 / .16); }
+.md .line.fix { border-color: var(--safe); background: rgb(124 199 201 / .14); }
+.md .line[data-label]::before { content: attr(data-label); display: block; position: sticky; left: 15px; width: max-content; font: 700 12px/1.9 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.md .line.bad::before { color: var(--error); }
+.md .line.fix::before { color: var(--safe); }
 .md .code button { position: absolute; top: 8px; right: 8px; min-width: 70px; min-height: 30px; border: 1px solid var(--line2); border-radius: 2px; background: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
 .md .code button:hover { background: var(--rose); color: var(--ink); }
+.md .code.one { display: flex; align-items: center; }
+.md .code.one pre { flex: 1; padding-block: 10px; }
+.md .code.one button { position: static; flex: none; margin-inline: 8px; }
+@media (max-width: 699px) { .md pre { font-size: 13px; font-stretch: 75%; } .md .line { padding: 0 12px; } }
+/* Syntax, without the orange and teal above. */
+.md { --shiki-foreground: var(--text); --shiki-background: transparent; --shiki-token-keyword: var(--rose); --shiki-token-constant: #FFC6D9; --shiki-token-string: #FFC6D9; --shiki-token-string-expression: #FFC6D9; --shiki-token-comment: var(--muted); --shiki-token-punctuation: var(--soft); --shiki-token-function: var(--text); --shiki-token-parameter: var(--soft); --shiki-token-link: var(--rose); }
+
+/* The overview: one card to start at, then the rest. */
+.md ul.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; padding: 0; margin: 24px 0; list-style: none; }
+.md .cards li { position: relative; margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); transition: border-color .2s; }
+.md .cards li:hover, .md .cards li:focus-within { border-color: var(--rose); }
+.md .cards li a { display: block; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+.md .cards li a::after { content: ""; position: absolute; inset: 0; }
+.md .cards p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+.md .cards li:first-child { grid-column: 1 / -1; padding: 22px; background: var(--rose); border-color: var(--rose); color: var(--ink); }
+.md .cards li:first-child::before { content: "Start here"; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.md .cards li:first-child a { font-size: 26px; color: var(--ink); }
+.md .cards li:first-child p { color: var(--ink); }
+.md .cards li:first-child:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+
 .md .scroll { overflow-x: auto; margin: 0 0 20px; background: var(--bg); }
 .md table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
 .md th, .md td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
 .md th { background: var(--surface); }
 .md td { color: var(--soft); }
 .md table code { white-space: nowrap; }
+/* On a phone each row is a block, and each value says its column. */
+@media (max-width: 600px) {
+  .md table, .md tbody, .md tr, .md td { display: block; }
+  .md thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .md tr { border: 1px solid var(--line); border-radius: 4px; margin-bottom: 8px; padding: 8px 12px; }
+  .md td { border: 0; padding: 3px 0; }
+  .md td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .md table code { white-space: normal; }
+}
 
 /* The list of rules: each heading and what follows it reads as a card. */
 .rulelist h2 { margin: 28px 0 0; padding: 22px 22px 0; border-top: 3px solid var(--rose); background: var(--surface); transition: border-color .2s, transform .3s var(--ease); }
+.badge { display: inline-block; padding: 1px 8px; border: 1px solid currentColor; border-radius: 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.badge.error { color: var(--error); }
+.badge.warning { color: var(--rose); }
 .rulelist h2 ~ p { margin: 0; padding: 6px 22px; background: var(--surface); }
 .rulelist h2 + p { padding-top: 10px; }
 .rulelist h2 a { text-decoration: none; color: var(--text); display: block; }
@@ -76,11 +117,13 @@
   .toc .wide { display: none; }
   .toc .narrow { display: block; }
 }
+.pocket { display: none; margin: 0 0 24px; max-width: 46em; }
 @media (max-width: 860px) {
-  .reading { grid-template-columns: minmax(0, 1fr); grid-template-areas: "docnav" "toc" "main"; grid-template-rows: none; gap: 12px; padding-top: 20px; }
-  .docnav { position: static; max-height: none; }
-  .docnav .wide { display: none; }
-  .docnav .narrow { display: block; margin-top: 12px; }
+  .reading { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; grid-template-rows: none; padding-top: 20px; }
+  .docnav, .toc { display: none; }
+  .pocket { display: block; }
+  .pocket .search { padding: 0 12px; }
+  .pocket nav { padding: 0 12px 12px; }
 }
 .narrow { border: 1px solid var(--line2); border-radius: 2px; background: var(--bg); }
 .narrow summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-weight: 600; cursor: pointer; }
@@ -89,6 +132,9 @@
 .narrow nav { padding: 0 12px 12px; }
 .narrow li a { min-height: 44px; }
 
+/* The plus pattern shows only beside the page, never behind its words. */
+.reading, .reading ~ footer { background: var(--bg); }
+
 /* Below the fold on a reading page: not laid out until it is near. */
-.reading ~ footer, .reading .md > :nth-child(n + 8) { content-visibility: auto; contain-intrinsic-block-size: auto 600px; }
-.reading .md > :nth-child(n + 8):not(.code, .scroll) { contain-intrinsic-block-size: auto 60px; }
+.reading ~ footer, .reading .md.text > :nth-child(n + 7) { content-visibility: auto; contain-intrinsic-block-size: auto 600px; }
+.reading .md.text > :nth-child(n + 7):not(.code, .scroll, ul) { contain-intrinsic-block-size: auto 60px; }

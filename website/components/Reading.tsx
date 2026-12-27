@@ -31,15 +31,14 @@ export function Reading({ page }: { page: Doc }) {
     </ul>
   );
   const toc = page.headings.length > 1;
+  // The title comes apart from the text, so that a phone's menu can follow it.
+  const end = page.html.indexOf("</h1>") + "</h1>".length;
+  const look = page.path === "rules" ? "rulelist" : page.path === "docs" ? "overview" : "";
   return (
     <div className="wrap reading">
       <div className="docnav">
         <Search />
-        <nav className="wide" aria-label="Documentation">{list}</nav>
-        <details className="narrow">
-          <summary>All pages</summary>
-          <nav aria-label="Documentation">{list}</nav>
-        </details>
+        <nav aria-label="Documentation">{list}</nav>
       </div>
       {toc && (
         <div className="toc">
@@ -55,7 +54,21 @@ export function Reading({ page }: { page: Doc }) {
       )}
       <main id="main">
         {/* The Markdown is the repository's own, and raw HTML in it is escaped. */}
-        <article className={`md ${page.path === "rules" ? "rulelist" : ""}`} dangerouslySetInnerHTML={{ __html: page.html }} />
+        <article className={look}>
+          <div className="md" dangerouslySetInnerHTML={{ __html: page.html.slice(0, end) }} />
+          <details className="narrow pocket">
+            <summary>Search and contents</summary>
+            <Search />
+            {toc && (
+              <nav aria-label="On this page">
+                <p>On this page</p>
+                {contents}
+              </nav>
+            )}
+            <nav aria-label="Documentation">{list}</nav>
+          </details>
+          <div className="md text" dangerouslySetInnerHTML={{ __html: page.html.slice(end) }} />
+        </article>
       </main>
       <CopyCode />
     </div>

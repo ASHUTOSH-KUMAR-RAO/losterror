@@ -26,7 +26,9 @@ npm test                          # tests the last build
 
 The documentation, rule and changelog pages are the repository's own Markdown,
 rendered at build time by `lib/docs.ts`; `PAGES` there lists them. Raw HTML in a
-file is shown as text, and images as their alt text.
+file is shown as text, and images as their alt text. Code is
+highlighted at build time by `lib/code.ts`, which also marks the reported and
+fix lines on the rule pages and in the quick start.
 
 ## What the pages show
 
