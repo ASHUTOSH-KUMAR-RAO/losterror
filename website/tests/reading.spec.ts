@@ -185,3 +185,13 @@ test("an address with an anchor lands on its heading", async ({ page }) => {
       .toBe(true);
   }
 });
+
+test("the home page names its own address and keeps its share image", async ({ page }) => {
+  await page.goto("/");
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+  expect(new URL(canonical!).pathname).toBe("/");
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical!);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/opengraph-image\.png/);
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /\/opengraph-image\.png/);
+});

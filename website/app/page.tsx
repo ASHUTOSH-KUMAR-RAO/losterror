@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BeforeAfter } from "@/components/BeforeAfter";
 import { End } from "@/components/End";
 import { Faq } from "@/components/Faq";
@@ -10,6 +11,13 @@ import { Running } from "@/components/Running";
 import { Scenes } from "@/components/Scenes";
 import { Story } from "@/components/Story";
 import { samples } from "@/lib/samples";
+import { DESCRIPTION, TITLE } from "@/lib/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  // Setting openGraph here replaces the layout's, so it is all named again.
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "/", siteName: "LostError", type: "website" },
+};
 
 export default function Home() {
   const { broken, fixed, findings, summary, workflow } = samples();
