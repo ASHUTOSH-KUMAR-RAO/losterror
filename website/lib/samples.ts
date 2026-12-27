@@ -1,4 +1,4 @@
-// Read at build time only. These files hold what losterror 0.1.0 really reads
+// Read at build time only. These files hold what losterror 0.1.1 really reads
 // and prints; CI runs the scanner again and compares.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

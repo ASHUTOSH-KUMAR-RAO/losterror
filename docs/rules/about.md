@@ -12,7 +12,7 @@ LostError reads Python only. [Limits](../limits.md) says what is left out.
 
 ## See it run
 
-Each file below was saved as `app.py` and scanned with losterror 0.1.0.
+Each file below was saved as `app.py` and scanned with losterror 0.1.1.
 
 ### LE001: the error that stays in the log
 

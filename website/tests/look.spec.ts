@@ -84,9 +84,9 @@ test("each kind of page has its own shape", async ({ page }) => {
   await page.goto("/changelog");
   await expect(page.locator(".docnav")).toHaveCount(0);
   await expect(page.locator(".timeline > li")).toHaveCount(3);
-  await expect(page.locator(".timeline time")).toHaveAttribute("datetime", "2026-12-26");
+  await expect(page.locator(".timeline time").first()).toHaveAttribute("datetime", "2026-12-27");
   await expect(page.locator(".timeline")).toContainText("TypeScript");
-  await expect(page.locator(".timeline .release pre").first()).toContainText("uvx losterror@0.1.0 scan .");
+  await expect(page.locator(".timeline .release pre").first()).toContainText("uvx losterror@0.1.1 scan .");
 });
 
 test("the section being read is marked in the contents", async ({ page }) => {

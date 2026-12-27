@@ -152,9 +152,21 @@ jobs:
       - name: Require the output on the site to be what the released scanner prints
         env:
           COLUMNS: "100"
+        # A release being prepared is not on PyPI yet. Only then, and only for
+        # the version in pyproject.toml, the repository's own code stands in.
         run: |
+          version=0.1.1
+          status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/losterror/$version/json")
+          if [[ $status == 200 ]]; then
+            tool=(uvx "losterror@$version")
+          elif [[ $status == 404 ]] && grep -qx "version = \"$version\"" ../pyproject.toml; then
+            tool=(uvx --from "$GITHUB_WORKSPACE" losterror)
+          else
+            echo "PyPI answered $status for losterror $version" >&2
+            exit 1
+          fi
           for sample in broken fixed project; do
-            (cd "samples/$sample" && { uvx losterror@0.1.0 scan . || [[ $? == 1 ]]; }) |
+            (cd "samples/$sample" && { "${tool[@]}" scan . || [[ $? == 1 ]]; }) |
               diff -Z "samples/output/$sample.txt" -
           done
       - run: npm ci

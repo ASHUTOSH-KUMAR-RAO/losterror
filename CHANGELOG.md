@@ -12,9 +12,15 @@ Not built yet, and with no dates.
   for.
 - **TypeScript:** analyzing TypeScript and JavaScript.
 
-## [Unreleased]
+## [0.1.1] - 2026-12-27
 
-Changes on `main` since 0.1.0. The scanner and the GitHub Action are unchanged.
+This release changes the documentation and the package page on PyPI, not what
+the scanner finds. The rules (LE001 and LE003), the output and the GitHub Action
+work as in 0.1.0.
+
+```sh
+uvx losterror@0.1.1 scan .
+```
 
 ### Added
 
@@ -28,6 +34,9 @@ Changes on `main` since 0.1.0. The scanner and the GitHub Action are unchanged.
 
 ### Changed
 
+- The PyPI page shows the new README, and links to the website, the
+  documentation, the changelog, the source and the issues
+  ([#22](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/22)).
 - The long sections of the README moved to
   [docs](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/README.md) ([#18](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/pull/18)).
 - The source archive no longer includes the website
@@ -74,5 +83,5 @@ uvx losterror@0.1.0 scan .
   do not find.
 - Secret masking works on patterns and can miss a secret of an unknown shape.
 
-[Unreleased]: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/compare/v0.1.0...main
+[0.1.1]: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ASHUTOSH-KUMAR-RAO/losterror/releases/tag/v0.1.0

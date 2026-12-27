@@ -1,6 +1,6 @@
 # Releasing
 
-Pushing a tag such as `v0.1.0` runs
+Pushing a tag such as `v0.1.1` runs
 [release.yml](../.github/workflows/release.yml). No token or password is stored
 anywhere: PyPI and TestPyPI trust the workflow itself (Trusted Publishing).
 
@@ -40,14 +40,14 @@ anywhere: PyPI and TestPyPI trust the workflow itself (Trusted Publishing).
 
    ```sh
    git switch main && git pull --ff-only
-   git tag -a v0.1.0 -m v0.1.0
-   git push origin v0.1.0
+   git tag -a v0.1.1 -m v0.1.1
+   git push origin v0.1.1
    ```
 
 4. When the run waits at `pypi`, check that `verify` passed and that the commit
    is the one you meant, then approve. Rejecting stops the release with nothing
    on PyPI.
-5. Afterwards, try it: `uvx losterror@0.1.0 --version`.
+5. Afterwards, try it: `uvx losterror@0.1.1 --version`.
 
 ## A run that failed
 
@@ -61,7 +61,7 @@ anywhere: PyPI and TestPyPI trust the workflow itself (Trusted Publishing).
   commit's workflow files differ from those on `main`. Move the tag yourself:
 
   ```sh
-  git tag -f v0 v0.1.0 && git push -f origin refs/tags/v0
+  git tag -f v0 v0.1.1 && git push -f origin refs/tags/v0
   ```
 
 ## A bad release
