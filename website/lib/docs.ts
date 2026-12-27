@@ -4,7 +4,7 @@ import { Marked, type Tokens } from "marked";
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { codeLines, marker } from "./code";
-import { PAGES } from "./pages";
+import { PAGES, PARTS } from "./pages";
 import { REPO } from "./site";
 
 export { PAGES };
@@ -52,9 +52,9 @@ function target(href: string, file: string): string | null {
   if (installer(href)) return new URL(href).href;
   if (/^[a-z]+:/i.test(href) && inRepo === null) return href === REPO || href.startsWith(`${REPO}/`) ? href : null;
   const [path = "", anchor] = (inRepo ?? posix.join(posix.dirname(file), href)).split("#");
-  const page = PAGES.find((p) => p[2] === path);
+  const page = PARTS[path] ?? PAGES.find((p) => p[2] === path)?.[1];
   const hash = anchor ? `#${anchor}` : "";
-  return page ? `/${page[1]}${hash}` : `${REPO}/blob/main/${path}${hash}`;
+  return page ? `/${page}${hash}` : `${REPO}/blob/main/${path}${hash}`;
 }
 
 /** The overview: its scan in a terminal, and each section's list as a path. */
@@ -172,6 +172,19 @@ export function render(path: string) {
     const same = other && other[1].split("/")[0] === path.split("/")[0];
     return same ? { href: `/${other[1]}`, label: other[3] } : null;
   };
+  // What the files of PARTS add below the page. Output is not for copying.
+  const parts = Object.keys(PARTS)
+    .filter((part) => PARTS[part] === path)
+    .map((part) => ({ source: read(part), ...toHtml(read(part), part) }));
+  const extra: Section[] = parts.flatMap((part) =>
+    part.html
+      .replace(/<button type="button" data-copy>Copy<\/button>(?=<pre tabindex="0"><code>)/g, "")
+      // The same for a single line, whose button follows it.
+      .replace(/(<pre tabindex="0"><code>(?:(?!<\/pre>)[\s\S])*<\/pre>)<button type="button" data-copy>Copy<\/button>/g, "$1")
+      .split(/(?=<h2 )/)
+      .slice(1)
+      .map((html) => ({ id: /^<h2 id="([^"]*)"/.exec(html)![1]!, html })),
+  );
   return {
     path: page[1],
     kind,
@@ -181,8 +194,9 @@ export function render(path: string) {
     hero: first.slice(0, end),
     intro: first.slice(end),
     sections,
-    headings,
-    source,
+    extra,
+    headings: [...headings, ...parts.flatMap((part) => part.headings)],
+    source: [source, ...parts.map((part) => part.source)].join("\n"),
     previous: near(at - 1),
     next: near(at + 1),
   };

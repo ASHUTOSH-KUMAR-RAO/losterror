@@ -21,3 +21,10 @@ export const PAGES = [
   ["Rules", "rules/LE003", "docs/rules/LE003.md", "LE003"],
   ["Project", "changelog", "CHANGELOG.md", "Changelog"],
 ] as const;
+
+/** Files that are not pages of their own: each is shown below the page named. */
+export const PARTS: Record<string, string> = {
+  "docs/rules/about.md": "rules",
+  "docs/history.md": "changelog",
+  "docs/upgrading.md": "changelog",
+};

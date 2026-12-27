@@ -25,6 +25,15 @@ const Full = ({ kind, children }: { kind: string; children: ReactNode }) => (
   </div>
 );
 
+/** The longer guidance below a page, one band for each section. */
+const Bands = ({ page }: { page: Doc }) => (
+  <div className="bands">
+    {page.extra.map((section) => (
+      <Md key={section.id} className={`band ${section.id}`} html={section.html} />
+    ))}
+  </div>
+);
+
 export function RulesPage({ page }: { page: Doc }) {
   // Rose, dark and cream, as on the home page.
   const tones = ["c2", "c1", "c3"];
@@ -45,6 +54,7 @@ export function RulesPage({ page }: { page: Doc }) {
             );
           })}
         </div>
+        <Bands page={page} />
       </article>
     </Full>
   );
@@ -82,12 +92,13 @@ export function ChangelogPage({ page }: { page: Doc }) {
         </Head>
         <ol className="timeline">
           {page.sections.map((section) => (
-            <li key={section.id} className={section.id === "planned" ? "planned-entry" : "release"}>
+            <li key={section.id} className={section.id === "planned" || section.id === "unreleased" ? `${section.id}-entry` : "release"}>
               {/* "0.1.0 - 2026-12-26": the date goes on its own line. */}
               <Md html={section.html.replace(/ - (\d{4}-\d\d-\d\d)<\/h2>/, ' <time datetime="$1">$1</time></h2>')} />
             </li>
           ))}
         </ol>
+        <Bands page={page} />
       </article>
     </Full>
   );

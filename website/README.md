@@ -35,6 +35,8 @@ Each kind of page has its own layout: the documentation has a sidebar
 width (`components/Wide.tsx`). The layouts rely on the Markdown keeping a shape:
 
 - A rule page's first two `##` sections are the before and the after.
+- A file in `PARTS` (`lib/pages.ts`) has no page of its own: each of its `##`
+  sections is a band below the rules or the changelog.
 - `docs/README.md` has an introduction, then one `##` list for each path.
 - `> [!NOTE]` and `> [!WARNING]` are callouts, as on GitHub. Any other quote is
   drawn as the screen your user sees.
