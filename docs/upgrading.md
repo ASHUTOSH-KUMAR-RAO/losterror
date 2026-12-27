@@ -7,10 +7,10 @@
 | uvx | `uvx losterror@latest scan .` | `uvx losterror@0.1.1 scan .` |
 | pipx | `pipx upgrade losterror` | `pipx install losterror==0.1.1` |
 | pip | `pip install -U losterror` | `pip install losterror==0.1.1` |
-| GitHub Action | `uses: ASHUTOSH-KUMAR-RAO/losterror@v0` | `uses: ASHUTOSH-KUMAR-RAO/losterror@v0.1.1` |
+| GitHub Action | `uses: ASHUTOSH-KUMAR-RAO/losterror@v0` | `uses: ASHUTOSH-KUMAR-RAO/losterror@ae8e4e63812dfe05fd23cf6e134f2d7fedf8642f` |
 
-`v0` is a tag that moves to each new release before 1.0.0. `v0.1.1` stays on this
-release.
+`v0` is a tag that moves to each new release before 1.0.0. The long value is the
+commit of `v0.1.1`, which cannot move.
 
 ## Verify a release
 
