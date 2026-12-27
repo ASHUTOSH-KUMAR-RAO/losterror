@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import type { Samples } from "@/lib/samples";
-import { REPO } from "@/lib/site";
 import { Lines } from "./Lines";
-
-const answer = "To cancel your plan, open Settings, choose Billing, and then".split(" ");
+import { SIMS } from "./Sims";
 
 export function Rules({ findings }: { findings: Samples["findings"] }) {
   const card = (i: number, id: string, title: string, text: string, sim: ReactNode) => {
@@ -12,7 +10,7 @@ export function Rules({ findings }: { findings: Samples["findings"] }) {
       <article className={`card c${i + 1}`} style={{ "--i": i } as React.CSSProperties}>
         <div className="t">
           {found ? (
-            <a className="mono" href={`${REPO}/blob/main/docs/rules/${id}.md`}>{id}</a>
+            <a className="mono" href={`/rules/${id}`}>{id}</a>
           ) : (
             <span className="mono">
               {id} <span className="planned">Planned</span>
@@ -39,54 +37,21 @@ export function Rules({ findings }: { findings: Samples["findings"] }) {
             "LE003",
             "Cut off, but looks complete",
             "The stream stops at the token limit and nobody checks why. Half an answer passes as a whole one.",
-            <>
-              <div className="pane scr">
-                <small>The answer</small>
-                <div className="typed">
-                  {answer.map((w, n) => (
-                    <span key={n} style={{ "--n": n } as React.CSSProperties}>{w} </span>
-                  ))}
-                </div>
-              </div>
-              <div className="fin">
-                <span className="bg-[#7cc7c9] text-[#1a1718]">Shown as: done</span>
-                <span className="bg-[#ff6a3d] text-[#1a1718]">Really: length</span>
-              </div>
-            </>,
+            SIMS.LE003,
           )}
           {card(
             1,
             "LE001",
             "Caught, then kept quiet",
             "A FastAPI stream catches the OpenAI or Anthropic error and only logs it. The person using your app is never told.",
-            <>
-              <div className="pane mono log">
-                <small>Your server log</small>
-                <div>ERROR 429 rate limit</div>
-                <div>ERROR 429 rate limit</div>
-                <div>ERROR 429 rate limit</div>
-              </div>
-              <div className="pane scr">
-                <small>Their screen</small>
-                <span className="dots"><i /><i /><i /></span>
-              </div>
-            </>,
+            SIMS.LE001,
           )}
           {card(
             2,
             "LE002",
             "Sent, but nobody listens",
             "The server sends an error event and the React client has no handler for it. LostError does not check this yet: it reads Python only.",
-            <div className="evs">
-              <span className="ev">token</span>
-              <span className="ev">done</span>
-              <span className="ev bad">error</span>
-              <div className="ears">
-                <span>on token</span>
-                <span>on done</span>
-                <span>no handler</span>
-              </div>
-            </div>,
+            SIMS.LE002,
           )}
         </div>
       </div>

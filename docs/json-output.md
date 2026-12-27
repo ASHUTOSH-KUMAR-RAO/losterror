@@ -59,6 +59,8 @@ Secrets and unprintable characters are also masked and escaped in `path`.
 
 ## Example
 
+The scan of the file in the [quick start](quick-start.md):
+
 ```json
 {
   "schema_version": 1,
@@ -66,8 +68,8 @@ Secrets and unprintable characters are also masked and escaped in `path`.
   "summary": {
     "findings": 1,
     "ignored": 0,
-    "scanned_files": 74,
-    "unparsed_files": 61,
+    "scanned_files": 1,
+    "unparsed_files": 0,
     "skipped_files": 0
   },
   "findings": [
@@ -75,20 +77,19 @@ Secrets and unprintable characters are also masked and escaped in `path`.
       "rule": "LE003",
       "severity": "warning",
       "message": "If the model hits its token limit, your user gets half an answer that looks complete",
-      "path": "api/chat/_stream.py",
-      "start_line": 383,
-      "start_column": 9,
-      "end_line": 385,
-      "end_column": 39,
+      "path": "app.py",
+      "start_line": 12,
+      "start_column": 5,
+      "end_line": 13,
+      "end_column": 51,
       "fix": "Check finish_reason or stop_reason and tell the caller it was cut off.",
       "docs_url": "https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/rules/LE003.md",
       "snippet": {
-        "start_line": 382,
+        "start_line": 11,
         "lines": [
-          "        )",
-          "        async for chunk in response:",
-          "            if chunk.type == \"content_block_delta\" and chunk.delta.type == \"text_delta\":",
-          "                yield chunk.delta.text"
+          "    )",
+          "    for chunk in stream:",
+          "        yield chunk.choices[0].delta.content or \"\""
         ]
       }
     }

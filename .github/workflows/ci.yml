@@ -33,15 +33,18 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         # code: the Python package needs testing. It does not when every change
         # adds or edits a doc, or is inside website/. Anything else, including
-        # a deletion, does. web: the website or this workflow changed.
+        # a deletion, does, and so does docs/ or the README, whose examples are
+        # tested. web: the website, a file it is built from or this workflow
+        # changed.
         run: |
           changed=$(git diff --name-status --no-renames "$BASE...HEAD")
-          if grep -Evq $'^(([AM]\t(.*\\.md|LICENSE|docs/.*))|([ADMT]\twebsite/.*))?$' <<<"$changed"; then
+          if grep -Evq $'^(([AM]\t(.*\\.md|LICENSE|docs/.*))|([ADMT]\twebsite/.*))?$' <<<"$changed" ||
+            grep -Eq $'\t(docs/|README\\.md$)' <<<"$changed"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq $'\t(website/|\\.github/workflows/ci\\.yml$)' <<<"$changed"; then
+          if grep -Eq $'\t(website/|docs/|CHANGELOG\\.md$|\\.github/workflows/ci\\.yml$)' <<<"$changed"; then
             echo "web=true" >> "$GITHUB_OUTPUT"
           else
             echo "web=false" >> "$GITHUB_OUTPUT"

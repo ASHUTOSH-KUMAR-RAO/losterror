@@ -2,18 +2,16 @@ import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Schibsted_Grotesk, Yellowtail } from "next/font/google";
 import type { ReactNode } from "react";
 import { Nav } from "@/components/Nav";
-import { DESCRIPTION, TITLE } from "@/lib/site";
+import { DESCRIPTION, SITE, TITLE } from "@/lib/site";
 import "./globals.css";
 
 const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--f-sans" });
 const mono = Martian_Mono({ subsets: ["latin"], variable: "--f-mono", axes: ["wdth"] });
 const hand = Yellowtail({ subsets: ["latin"], weight: "400", variable: "--f-hand" });
 
-const site = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
-
 export const metadata: Metadata = {
   // Where the social image is served from. Set SITE_URL when the site has a domain.
-  metadataBase: new URL(site || "http://localhost:3000"),
+  metadataBase: new URL(SITE),
   title: TITLE,
   description: DESCRIPTION,
   applicationName: "LostError",

@@ -1,7 +1,8 @@
 # LostError website
 
-The home page and the 404 page. Next.js, statically rendered: no backend, no
-tracking, no cookies. It needs Node 22 or newer.
+The home page, the documentation, the rules, the changelog and the 404 page.
+Next.js, statically rendered: no backend, no tracking, no cookies. It needs Node
+22 or newer.
 
 ```sh
 cd website
@@ -20,6 +21,23 @@ npm run build
 npx playwright install chromium   # once
 npm test                          # tests the last build
 ```
+
+## Reading pages
+
+The documentation, rule and changelog pages are the repository's own Markdown,
+rendered at build time by `lib/docs.ts`; `lib/pages.ts` lists them. Raw HTML in a
+file is shown as text, and only `http`, `https` and in-page links survive. Code is
+highlighted at build time by `lib/code.ts`, which also marks the reported and
+fix lines on the rule pages, the fix guides, the overview and the quick start.
+
+Each kind of page has its own layout: the documentation has a sidebar
+(`components/Reading.tsx`); the rule list, a rule and the changelog are full
+width (`components/Wide.tsx`). The layouts rely on the Markdown keeping a shape:
+
+- A rule page's first two `##` sections are the before and the after.
+- `docs/README.md` has an introduction, then one `##` list for each path.
+- `> [!NOTE]` and `> [!WARNING]` are callouts, as on GitHub. Any other quote is
+  drawn as the screen your user sees.
 
 ## What the pages show
 

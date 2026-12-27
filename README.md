@@ -164,94 +164,46 @@ jobs:
 
 The action does not check out your code, so keep the `actions/checkout` step.
 
-| Input | Default | Meaning |
-| ----- | ------- | ------- |
-| `path` | `.` | Directory or file to scan, inside the repository |
-| `comment` | `true` | Keep a comment on the pull request |
-| `fail-on` | `error` | Fail the job on `error` findings, on `warning` or worse, or `never` |
-
-A scan that cannot run fails the job whatever `fail-on` says.
+On a pull request it reports on the files that change, as annotations, a job
+summary and one comment. [GitHub Action](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md) covers the inputs,
+permissions, forks and what you see.
 
 ### What you see
 
-On a pull request, only findings in files it changes are reported, as line
-annotations, a job summary and one comment. The comment is updated on every
-push and says so when nothing is left. A pull request that never had a finding
-gets no comment. A changed file that could not be checked, such as one with a
-syntax error, is listed, and the comment does not call the result clean.
-
-On other events, such as `push`, the whole `path` is reported and there is no
-comment. GitHub shows at most 10 error and 10 warning annotations for a step;
-the job summary and comment hold many more, and say how many did not fit.
+Annotations, a job summary and one comment:
+[what you see](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md#what-you-see).
 
 ### Permissions
 
-| Permission | Why |
-| ---------- | --- |
-| `contents: read` | Check out the code |
-| `pull-requests: write` | List the changed files and write the comment |
-
-With `comment: false`, `pull-requests: read` is enough.
-
-A pull request from a fork gets a read-only token, so there is no comment: read
-the annotations and the job summary. Do not switch to `pull_request_target` to
-get one. It gives code from a stranger a write token, and the action refuses to
-run on it. If the comment cannot be written for another reason, the job warns
-and does not fail for it.
-
-LostError uses the token to list the changed files and to write the comment,
-and `astral-sh/setup-uv` uses it to download uv. Secrets are masked and scanned text is escaped there, as in the
-command's output.
-
-A pull request can silence the check, with an ignore comment or by changing
-`losterror.toml` or `[tool.losterror]`. Review those changes like any other.
+`contents: read` and `pull-requests: write`:
+[why, and what forks get](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/github-action.md#permissions).
 
 ## Output and options
 
-Colour is used on a terminal and left out in pipes or when `NO_COLOR` is set.
-For scripts, `--format json` prints [a versioned JSON document](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/json-output.md).
-`--format sarif` prints SARIF 2.1.0 with paths relative to the scanned directory,
-so scan the repository root if you upload it to GitHub code scanning.
-
-Exit codes: `0` no findings, `1` findings of either severity, `2` the scan could
-not run.
-
-Files that cannot be parsed are listed as skipped and do not change the exit
-code. A file is parsed only if its text spells what a rule needs, such as
-`yield` and `delta`. The rest count as scanned and are shown as "not parsed": no
-rule could match them, and a syntax error in one is not reported. Each file has a
-time limit of 5 seconds for its whole analysis, after which it is listed as
-timed out. To change it, set `parse_timeout_seconds` (the name predates the wider
-limit).
+Text, JSON and SARIF, and the exit codes:
+[output formats](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md).
 
 ### Silencing a finding
 
-Put a comment at the end of the reported line, or on a line of its own just
-above it. A comment at the end of a line of code covers that line only. The
-summary counts what was ignored, and an unknown rule ID in a comment is warned
-about on standard error.
-
-```python
-# losterror: ignore
-# losterror: ignore[LE003]
-```
-
-To turn a rule off for a project, set it in `losterror.toml`, or under
-`[tool.losterror]` in `pyproject.toml`. An unknown rule ID is an error.
-
-```toml
-disable = ["LE001"]
-```
+`# losterror: ignore[LE003]` on or above the reported line:
+[ignoring a finding](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/ignoring.md).
 
 ### Secrets
 
-Source lines are shown with secrets replaced by `****`: keys with a known shape
-(OpenAI, Anthropic, AWS, Google, GitHub, GitLab, Slack, Stripe and others),
-JWTs, private key blocks, `Bearer` and `Basic` values, passwords in URLs, and
-values given to names such as `password`, `token` or `api_key`, including every
-part of a value that is joined together. Masking works on
-patterns, so a secret of an unknown shape under an ordinary name is not found.
-Check the output before you share it.
+Source lines are shown with known secrets masked:
+[what is masked](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md#secrets).
+
+## Documentation
+
+- [Install](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/install.md) and [quick start](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/quick-start.md)
+- [Configuration](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/configuration.md): leave files out, turn rules off
+- [Ignoring a finding](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/ignoring.md): `# losterror: ignore[LE003]`
+- [Output formats](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/output-formats.md): text, JSON, SARIF, exit codes and
+  secret masking
+- [Limits](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/limits.md): what is not checked
+- [Why errors stay hidden](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/why.md) and [how it works](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/how-it-works.md)
+- Fix [cut-off answers](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-cut-off.md) and [swallowed errors](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/fix-errors.md)
+- [Command reference](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/cli.md), [other CI](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/other-ci.md) and [troubleshooting](https://github.com/ASHUTOSH-KUMAR-RAO/losterror/blob/main/docs/troubleshooting.md)
 
 ## Contributing
 
