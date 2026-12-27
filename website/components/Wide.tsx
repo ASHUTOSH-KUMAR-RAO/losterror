@@ -54,7 +54,7 @@ export function RulePage({ page }: { page: Doc }) {
   // The first two sections are the before and the after, side by side.
   const [before, after, ...rest] = page.sections;
   return (
-    <Full kind="rulepage">
+    <Full kind={`rulepage ${page.path.slice("rules/".length)}`}>
       <article>
         <Head page={page}>
           <Md className="lead" html={page.intro} />

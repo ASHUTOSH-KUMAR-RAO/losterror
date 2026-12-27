@@ -60,7 +60,9 @@ function target(href: string, file: string): string | null {
 /** The overview: its scan in a terminal, and each section's list as a path. */
 function overview(html: string) {
   const [intro = "", ...paths] = html.split(/(?=<h2 )/);
-  const terminal = intro.replace(/(<div class="code[\s\S]*)$/, '<div class="term">$1</div>');
+  // Only the command is for copying: its output is not.
+  const command = intro.replace(/(<div class="code">)<button [^>]*>Copy<\/button>/, "$1");
+  const terminal = command.replace(/(<div class="code[\s\S]*)$/, '<div class="term">$1</div>');
   const items = paths.map((path) =>
     path.replace(
       /<li>(<a [^>]*>[^<]*<\/a>): ([\s\S]*?)<\/li>/g,
@@ -95,7 +97,9 @@ export function toHtml(source: string, file: string) {
         const id = seen ? `${base}-${seen}` : base;
         if (depth === 2) section = name;
         if (depth === 2 || depth === 3) headings.push({ depth, id, text: name });
-        return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+        // "cut-off" never breaks at its hyphen. Text in a tag is left alone.
+        const inner = this.parser.parseInline(tokens).replace(/cut-off(?![^<>]*>)/gi, '<span class="whole">$&</span>');
+        return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
       link({ href, tokens }: Tokens.Link) {
         const to = target(href, file);

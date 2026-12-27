@@ -103,6 +103,29 @@ test("a docs page leads on, and to its source", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Edit on GitHub" })).toHaveAttribute("href", `${REPO}/edit/main/docs/quick-start.md`);
 });
 
+test("cut-off stays whole in headings, and only the command is copied", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const path of ["/rules/LE003", "/docs/fix-cut-off"]) {
+    await page.goto(path);
+    const word = page.locator("h1 .whole");
+    await expect(word).toHaveText(/cut-off/);
+    expect(await word.evaluate((e) => e.getClientRects().length)).toBe(1);
+  }
+  await page.goto("/docs");
+  await expect(page.locator(".term [data-copy]")).toHaveCount(1);
+  await expect(page.locator(".term .code.one [data-copy]")).toBeVisible();
+});
+
+for (const width of [1001, 1240, 1280, 1440, 1920]) {
+  test(`LE003's fix needs no sideways scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/rules/LE003");
+    await page.evaluate(() => document.fonts.ready);
+    const hidden = await page.locator(".compare .after pre").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth));
+    expect(hidden).toEqual([0, 0]);
+  });
+}
+
 test("callouts are callouts, and a quote is the user's screen", () => {
   const html = toHtml("> [!WARNING]\n> <img src=x>\n\ntext\n\n> half an answer", "docs/why.md").html;
   expect(html).toContain('<aside class="callout warning">');
