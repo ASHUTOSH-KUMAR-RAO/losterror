@@ -196,3 +196,121 @@ def test_troubleshooting_messages(tmp_path: Path) -> None:
     assert "syntax error" in page
     for reason in SkipReason:
         assert f"| `{reason}` |" in page
+
+
+@pytest.mark.parametrize("rule", ["LE001", "LE003"])
+def test_shown_scans_are_real(rule: str, tmp_path: Path) -> None:
+    part = section(read("rules/about.md"), "See it run")
+    part = part.split(f"### {rule}:")[1].split("### ")[0]
+    ((_, source), (_, shown)) = re.findall(r"^```(\w*)\n(.*?)^```$", part, re.S | re.M)
+
+    real = scan(tmp_path, source).output
+
+    # The terminal pads and wraps lines, so only the words are compared.
+    assert shown.split() == real.split()
+
+
+STREAM = """\
+import logging
+
+import openai
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from openai import AsyncOpenAI
+
+app = FastAPI()
+client = AsyncOpenAI()
+
+
+async def answer():
+    try:
+        stream = await client.chat.completions.create(model="m", stream=True)
+        async for chunk in stream:
+            yield chunk.choices[0].delta.content
+            if chunk.choices[0].finish_reason == "length":
+                yield "[cut off]"
+    except {error}:
+        logging.exception("failed")
+
+
+@app.post("/chat")
+def chat():
+    return StreamingResponse(answer())
+"""
+LOOP = """\
+def answer():
+    for chunk in client.chat.completions.create(model="m", stream=True):
+        {body}
+        yield chunk.choices[0].delta.content
+"""
+# Every row of the table, with code that shows the failure and what reports it.
+FAILURES: dict[str, list[tuple[str, str]]] = {
+    "The answer hits the token limit": [(LOOP.format(body="pass"), "LE003")],
+    "A content filter ends the answer": [(LOOP.format(body="pass"), "LE003")],
+    "The provider fails mid-stream": [
+        (STREAM.format(error="openai.APIError"), "LE001")
+    ],
+    "The connection drops or times out": [
+        (STREAM.format(error="openai.APIConnectionError"), "LE001"),
+        (STREAM.format(error="openai.APITimeoutError"), "LE001"),
+    ],
+    "The call fails before the first piece": [
+        (STREAM.format(error="Exception"), "LE001")
+    ],
+    "The reason is read and then ignored": [
+        (LOOP.format(body="reason = chunk.choices[0].finish_reason"), "")
+    ],
+    "The answer is not streamed": [
+        (
+            "def answer():\n    reply = client.chat.completions.create(model='m')\n"
+            "    return reply.choices[0].message.content\n",
+            "",
+        )
+    ],
+    "`except` only logs, and the SDK call": [
+        (
+            STREAM.format(error="Exception").replace(
+                'await client.chat.completions.create(model="m", stream=True)',
+                "await helper()",
+            ),
+            "",
+        )
+    ],
+    "The error is not caught": [
+        (
+            "def answer():\n    for text in client.messages.stream().text_stream:\n"
+            "        pass\n",
+            "",
+        )
+    ],
+    "A stream from the OpenAI Responses API": [
+        (
+            "def answer():\n    for event in client.responses.create(stream=True):\n"
+            "        yield event.delta\n",
+            "",
+        )
+    ],
+    "A stream through LangChain": [
+        (
+            "def answer(llm):\n    for c in llm.stream('hi'):\n"
+            "        yield c.content\n",
+            "",
+        )
+    ],
+}
+
+
+def test_every_failure_in_the_table_is_as_it_says(tmp_path: Path) -> None:
+    table = section(read("rules/about.md"), "Which failure is caught by what")
+    rows = re.findall(r"^\| (.+?) \| (Yes|No) \| (.+?) \|$", table, re.M)
+
+    for what, caught, by in rows:
+        if "no client code" in what:
+            assert (caught, by) == ("No", "LE002, planned")
+            continue
+        (start,) = [key for key in FAILURES if what.startswith(key)]
+        for source, rule in FAILURES[start]:
+            assert rules_in(tmp_path, source) == ({rule} if rule else set()), what
+            assert caught == ("Yes" if rule else "No"), what
+            assert (rule or "none") in by
+    assert len(rows) == len(FAILURES) + 1

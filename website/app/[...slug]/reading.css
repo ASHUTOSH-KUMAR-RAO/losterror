@@ -234,7 +234,6 @@
 .timeline h2 a:hover { color: var(--rose); }
 .timeline time { display: block; margin-top: 12px; font: 400 15px/1.4 var(--mono); letter-spacing: 0; color: var(--muted); }
 .timeline h3 { width: fit-content; margin: 24px 0 14px; padding: 3px 12px; border: 1px solid var(--cream); border-radius: 2px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
-.timeline h3#added { background: var(--rose); border-color: var(--rose); color: var(--ink); }
 .timeline .planned-entry .md { padding: 24px; border: 2px dashed var(--line2); border-radius: 6px; }
 @media (min-width: 861px) {
   .timeline .release .md { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: 40px; }
@@ -249,4 +248,45 @@
   .full { padding-top: 24px; }
   .timeline > li { padding-left: 28px; }
   .compare > .md { padding: 14px 12px 0; }
+}
+
+/* The longer guidance below the rules and the changelog: one band a section. */
+.bands .md { max-width: none; margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line); }
+.bands h2 { margin: 0 0 20px; font-size: clamp(28px, 3.6vw, 48px); }
+.bands p { max-width: 46em; }
+/* Lists become cards. */
+.bands ul, .bands ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
+.bands li { margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-top: 3px solid var(--rose); border-radius: 6px; background: var(--surface); }
+.bands li::before, .bands li::marker { content: none; }
+.bands li > strong:first-child { display: block; color: var(--text); }
+.bands ol { counter-reset: step; }
+.bands .how-a-rule-decides li { counter-increment: step; }
+.bands .how-a-rule-decides li::before { content: counter(step); display: block; font-size: 40px; font-weight: 800; line-height: 1; margin-bottom: 8px; color: var(--rose); }
+.bands .error-and-warning li:first-child { border-top-color: var(--error); }
+/* A sample on the left, what 0.1.0 printed on the right. */
+.bands .code:has(code:not([class])) pre { padding-block: 16px; white-space: pre-wrap; }
+.bands .code:has(code:not([class])) code { width: auto; min-width: 0; }
+@media (min-width: 1000px) {
+  .bands .see-it-run { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .bands .see-it-run > * { grid-column: 1 / -1; min-width: 0; }
+  .bands .see-it-run > .code { grid-column: auto; }
+}
+/* 0.1.0's parts, two to a row. */
+.timeline .release h3[id^="added"] + ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; padding: 0; list-style: none; }
+.timeline .release h3[id^="added"] + ul > li { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.timeline .release h3[id^="added"] + ul > li::before, .timeline .release h3[id^="added"] + ul > li::marker { content: none; }
+.timeline .release h3[id^="added"] + ul strong { display: block; }
+.timeline .unreleased-entry h2 { font-size: clamp(36px, 5vw, 64px); }
+.timeline .unreleased-entry::after { background: var(--bg); border: 3px solid var(--rose); }
+.timeline h3[id^="added"] { background: var(--rose); border-color: var(--rose); color: var(--ink); }
+/* A long command wraps rather than hides its end. */
+.bands .code.one pre { min-width: 0; }
+.bands .code.one pre code { width: auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* No card is left alone on its row. */
+.bands .when-you-disagree ul { display: flex; flex-wrap: wrap; }
+.bands .when-you-disagree li { flex: 1 1 300px; }
+.timeline .release h3[id^="added"] + ul > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* On a phone, the short cells of the rule tables share a row. */
+@media (max-width: 600px) {
+  .bands .at-a-glance td:nth-child(-n + 3), .bands .which-failure-is-caught-by-what td:nth-child(n + 2), .bands .error-and-warning td:nth-child(n + 2) { display: inline-block; vertical-align: top; margin-right: 20px; }
 }

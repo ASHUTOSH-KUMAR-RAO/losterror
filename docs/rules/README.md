@@ -1,6 +1,7 @@
 # Rules
 
 Each rule looks for one way an LLM failure stays hidden from your user.
+[About the rules](about.md#at-a-glance) compares them and shows each one running.
 
 ## [LE001: error swallowed in a stream](LE001.md)
 

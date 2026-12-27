@@ -83,10 +83,10 @@ test("each kind of page has its own shape", async ({ page }) => {
   await expect(page.locator(".compare .screen")).toHaveCount(2);
   await page.goto("/changelog");
   await expect(page.locator(".docnav")).toHaveCount(0);
-  await expect(page.locator(".timeline > li")).toHaveCount(2);
+  await expect(page.locator(".timeline > li")).toHaveCount(3);
   await expect(page.locator(".timeline time")).toHaveAttribute("datetime", "2026-12-26");
   await expect(page.locator(".timeline")).toContainText("TypeScript");
-  await expect(page.locator(".timeline code").first()).toContainText("losterror");
+  await expect(page.locator(".timeline .release pre").first()).toContainText("uvx losterror@0.1.0 scan .");
 });
 
 test("the section being read is marked in the contents", async ({ page }) => {
@@ -125,6 +125,14 @@ for (const width of [1001, 1240, 1280, 1440, 1920]) {
     expect(hidden).toEqual([0, 0]);
   });
 }
+
+test("the rules and the changelog carry their guidance below", async ({ page }) => {
+  await page.goto("/rules");
+  await expect(page.locator(".bands h2")).toHaveText(["At a glance", "See it run", "Which failure is caught by what", "Error and warning", "How a rule decides", "When you disagree"]);
+  await expect(page.locator(".see-it-run [data-copy]")).toHaveCount(2);
+  await page.goto("/changelog");
+  await expect(page.locator(".bands h2")).toHaveText(["How 0.1.0 was built", "Upgrade or pin a version", "Verify a release", "Follow new releases", "Version numbers before 1.0.0"]);
+});
 
 test("callouts are callouts, and a quote is the user's screen", () => {
   const html = toHtml("> [!WARNING]\n> <img src=x>\n\ntext\n\n> half an answer", "docs/why.md").html;
