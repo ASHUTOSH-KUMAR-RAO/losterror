@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Ashutosh Kumar Rao" }]
 requires-python = ">=3.11"
-keywords = ["static-analysis", "llm", "error-handling", "fastapi", "react"]
+keywords = ["static-analysis", "llm", "error-handling", "fastapi"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Environment :: Console",
@@ -55,9 +55,9 @@ dev = [
   "ruff>=0.17.8",
 ]
 
-# The website lives in this repository but is no part of the package.
+# The website and the README's images are no part of the package.
 [tool.hatch.build.targets.sdist]
-exclude = ["/website"]
+exclude = ["/website", "/.github/readme"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/losterror"]

@@ -1,3 +1,4 @@
+import socket
 import textwrap
 from pathlib import Path
 
@@ -253,3 +254,23 @@ def test_cli_errors_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(main, "run_scan", crash)
     assert runner.invoke(app, ["scan", str(tmp_path)]).exit_code == 2
+
+
+def test_a_scan_makes_no_network_calls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the scanner used the network")
+
+    for name in ("connect", "connect_ex", "sendto"):
+        monkeypatch.setattr(socket.socket, name, refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    (tmp_path / "app.py").write_text(
+        "def answer():\n    for c in client.chat.completions.create(stream=True):\n"
+        "        yield c.choices[0].delta.content\n",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(app, ["scan", str(tmp_path)])
+
+    assert "LE003" in result.output
