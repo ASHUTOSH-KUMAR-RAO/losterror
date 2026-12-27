@@ -130,6 +130,10 @@ class Svg:
         )
         return float(x + at * scale)
 
+    def measure(self, face: Face, text: str, size: float) -> float:
+        units = sum(advance for _, advance, _ in face.shape(text))
+        return float(units * size / face.em)
+
     def eye(self, x: float, y: float, width: float) -> None:
         """The "Code eye" logo, as in website/components/CodeEye.tsx."""
         self.add(
@@ -151,29 +155,48 @@ class Svg:
         print(f"{name}: {len(out.encode()) / 1024:.1f} KiB")
 
 
-def banner(bold: Face, hand: Face) -> None:
-    svg = Svg(1200, 360, "LostError. Find the LLM errors your users never see.")
+def banner(regular: Face, bold: Face, hand: Face, mono: Face) -> None:
+    title = (
+        "LostError. Find the LLM errors your users never see. A chat answer stops "
+        'mid-sentence; its "length" tag is not shown to the user.'
+    )
+    svg = Svg(1200, 360, title)
     svg.rect(0, 0, 1200, 360, BG, 'rx="16"')
     svg.eye(64, 48, 84)
     end = svg.text(bold, "Lost", 166, 93, 48, ROSE, -0.02)
     svg.text(bold, "Error", end, 93, 48, TEXT, -0.02)
-    svg.text(bold, "Find the LLM errors", 64, 210, 78, TEXT, -0.04)
-    end = svg.text(bold, "your users ", 64, 296, 78, TEXT, -0.04)
-    svg.text(hand, "never see.", end, 296, 100, ROSE)
-    svg.eye(895, 90, 270)
+    svg.text(bold, "Find the LLM errors", 64, 210, 72, TEXT, -0.04)
+    end = svg.text(bold, "your users ", 64, 292, 72, TEXT, -0.04)
+    svg.text(hand, "never see.", end, 292, 92, ROSE)
+
+    # A chat answer that stops, and under the dashes what the user never gets.
+    svg.rect(782, 40, 370, 280, SURFACE, 'rx="14"')
+    answer = ("Before you close", "the old account,", "make sure that")
+    for row, line in enumerate(answer):
+        svg.text(regular, line, 810, 96 + 46 * row, 36, TEXT)
+    svg.add(
+        f'<path d="M810 222H1124" stroke="{MUTED}" stroke-width="2" '
+        'stroke-dasharray="8 8"/>'
+    )
+    width = svg.measure(mono, "length", 30) + 32
+    svg.rect(810, 244, width, 52, ORANGE, 'rx="8"')
+    svg.text(mono, "length", 826, 281, 30, BG)
+    svg.text(regular, "not shown", 810 + width + 16, 280, 28, MUTED)
     svg.save("banner.svg")
 
 
 def cut_off(regular: Face, bold: Face, mono: Face) -> None:
-    svg = Svg(720, 380, "A cut-off answer: what the user sees and what happened.")
-    svg.rect(0, 0, 720, 380, BG, 'rx="12"')
+    svg = Svg(720, 410, "A cut-off answer: what the user sees and what happened.")
+    svg.rect(0, 0, 720, 410, BG, 'rx="12"')
     svg.text(bold, "What your user sees", 24, 44, 24, TEXT, -0.02)
     svg.text(bold, "What really happened", 380, 44, 24, TEXT, -0.02)
     for x in (16, 368):
-        svg.rect(x, 64, 336, 300, SURFACE, 'rx="8"')
+        svg.rect(x, 64, 336, 330, SURFACE, 'rx="8"')
 
-    svg.rect(92, 84, 244, 46, ROSE, 'rx="8"')
-    svg.text(regular, "How do I move my data?", 106, 114, 20, BG)
+    question = "How do I move my data?"
+    width = svg.measure(regular, question, 20) + 32
+    svg.rect(336 - width, 84, width, 46, ROSE, 'rx="8"')
+    svg.text(regular, question, 352 - width, 114, 20, BG)
     answer = (
         "First, export it from the old",
         "account. Open Settings and",
@@ -183,7 +206,7 @@ def cut_off(regular: Face, bold: Face, mono: Face) -> None:
     )
     for row, line in enumerate(answer):
         svg.text(regular, line, 34, 170 + 30 * row, 21, TEXT)
-    svg.text(regular, "No error. It looks finished.", 34, 340, 19, MUTED)
+    svg.text(regular, "No error. It looks finished.", 34, 370, 19, MUTED)
 
     happened = (
         ("HTTP status", "200 OK", TEAL),
@@ -195,7 +218,8 @@ def cut_off(regular: Face, bold: Face, mono: Face) -> None:
         y = 98 + 62 * row
         svg.text(regular, label, 388, y, 18, MUTED)
         svg.text(mono, value, 388, y + 28, 19, color)
-    svg.text(regular, "The token limit was reached.", 388, 340, 19, SOFT)
+    svg.rect(388, 338, 296, 1, LINE)
+    svg.text(regular, "The token limit was reached.", 388, 370, 19, SOFT)
     svg.save("cut-off.svg")
 
 
@@ -344,7 +368,7 @@ def main() -> None:
     hand = Face("h", HAND)
     mono = Face("m", MONO, wdth=87.5, wght=400)
     strong = Face("s", MONO, wdth=87.5, wght=700)
-    banner(bold, hand)
+    banner(regular, bold, hand, mono)
     cut_off(regular, bold, mono)
     demo(mono, strong)
 

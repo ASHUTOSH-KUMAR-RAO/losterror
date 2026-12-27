@@ -1,6 +1,6 @@
 # LostError
 
-![LostError. Find the LLM errors your users never see.](https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/banner.svg)
+![LostError. Find the LLM errors your users never see. Beside it, a chat answer stops at "make sure that", with an orange "length" tag that is not shown to the user.](https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/banner.svg)
 
 LostError reads your Python code and finds the places where an OpenAI or
 Anthropic answer can be cut off or fail without your user being told.
@@ -16,14 +16,18 @@ uvx losterror scan .
 
 <a name="demo"></a>
 
-<img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/demo.svg" width="520" alt="Terminal running uvx losterror@0.1.0 scan . on a FastAPI app. It reports warning LE003 at app.py:19, a cut-off answer that looks complete, and error LE001 at app.py:21, a swallowed error in a stream.">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/demo.svg" width="600" alt="Terminal running uvx losterror@0.1.0 scan . on a FastAPI app. It reports warning LE003 at app.py:19, a cut-off answer that looks complete, and error LE001 at app.py:21, a swallowed error in a stream.">
+</p>
 
 ## The problem
 
 A streamed answer starts with status 200. If it stops early and your code does
 not say so, your user reads half an answer and believes it is all of it.
 
-![Left, what the user sees: an answer that stops at "make sure that", with no error. Right, what happened: HTTP 200 OK, finish_reason "length", the code never read it, and no error was shown.](https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/cut-off.svg)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/cut-off.svg" width="600" alt="Left, what the user sees: an answer that stops at &quot;make sure that&quot;, with no error. Right, what happened: HTTP 200 OK, finish_reason &quot;length&quot;, the code never read it, and no error was shown.">
+</p>
 
 ## What it catches
 
@@ -174,7 +178,9 @@ summary and one comment:
 
 <a name="what-you-see"></a>
 
-<img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/pr-comment.png" width="440" alt="A pull request comment by github-actions: LostError found 2 silent failures. An API error at app.py:31 is swallowed, and a token limit at summary.py:16 is dropped. Each has a suggested fix.">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ASHUTOSH-KUMAR-RAO/losterror/main/.github/readme/pr-comment.png" width="600" alt="A pull request comment by github-actions: LostError found 2 silent failures. An API error at app.py:31 is swallowed, and a token limit at summary.py:16 is dropped. Each has a suggested fix.">
+</p>
 
 <a name="permissions"></a>
 
