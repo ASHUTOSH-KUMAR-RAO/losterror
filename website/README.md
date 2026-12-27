@@ -2,7 +2,8 @@
 
 The home page, the documentation, the rules, the changelog and the 404 page.
 Next.js, statically rendered: no backend, no tracking, no cookies. It needs Node
-22 or newer.
+24, the version CI and
+Vercel use.
 
 ```sh
 cd website
